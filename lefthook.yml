@@ -1,0 +1,5 @@
+pre-commit:
+  jobs:
+    - name: golangci-lint
+      glob: "*.go"
+      run: golangci-lint run
