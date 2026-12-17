@@ -10,3 +10,6 @@ linters:
     - funcorder
     - govet
     - staticcheck
+formatters:
+  enable:
+    - gofmt
