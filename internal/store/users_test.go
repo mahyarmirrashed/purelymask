@@ -1,0 +1,200 @@
+package store_test
+
+import (
+	"errors"
+	"testing"
+	"testing/synctest"
+	"time"
+
+	"github.com/mahyarmirrashed/purelymask/internal/store"
+)
+
+func TestCreateUser(t *testing.T) {
+	testStore := newTestStore(t)
+
+	got, err := testStore.CreateUser(t.Context(), exampleIssuer, exampleName, store.RoleAdmin)
+	if err != nil {
+		t.Fatalf("create user: %v", err)
+	}
+
+	want := store.User{
+		ID:        got.ID,
+		Issuer:    exampleIssuer,
+		Subject:   exampleName,
+		Role:      store.RoleAdmin,
+		CreatedAt: got.CreatedAt,
+	}
+	if got != want {
+		t.Errorf("got %+v, want %+v", got, want)
+	}
+}
+
+func TestCreateUserSetsCreatedAt(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		testStore := newTestStore(t)
+
+		got := createTestUser(t, testStore, exampleName)
+
+		if !got.CreatedAt.Equal(time.Now()) {
+			t.Errorf("created at = %v, want %v", got.CreatedAt, time.Now())
+		}
+	})
+}
+
+func TestCreateUserRejectsSameIssuerAndSubject(t *testing.T) {
+	testStore := newTestStore(t)
+	createTestUser(t, testStore, exampleName)
+
+	_, err := testStore.CreateUser(t.Context(), exampleIssuer, exampleName, store.RoleUser)
+	if !errors.Is(err, store.ErrExists) {
+		t.Errorf("error = %v, want ErrExists", err)
+	}
+}
+
+func TestCreateUserRejectsUnknownRole(t *testing.T) {
+	testStore := newTestStore(t)
+
+	_, err := testStore.CreateUser(t.Context(), exampleIssuer, exampleName, store.Role("root"))
+	if err == nil {
+		t.Error("want an error, got nil")
+	}
+}
+
+func TestCreateUserAllowsSameSubjectFromOtherIssuer(t *testing.T) {
+	testStore := newTestStore(t)
+
+	createTestUser(t, testStore, exampleName)
+	createTestUserFromIssuer(t, testStore, "https://other.example.com", exampleName)
+}
+
+func TestFindUserByIdentityAmongNoUsers(t *testing.T) {
+	testStore := newTestStore(t)
+
+	_, err := testStore.FindUserByIdentity(t.Context(), exampleIssuer, exampleName)
+	if !errors.Is(err, store.ErrNotFound) {
+		t.Errorf("error = %v, want ErrNotFound", err)
+	}
+}
+
+func TestFindUserByIdentityAmongOneUser(t *testing.T) {
+	testStore := newTestStore(t)
+	created := createTestUser(t, testStore, exampleName)
+
+	got, err := testStore.FindUserByIdentity(t.Context(), created.Issuer, created.Subject)
+	if err != nil {
+		t.Fatalf("find user by identity: %v", err)
+	}
+
+	if got != created {
+		t.Errorf("got %+v, want %+v", got, created)
+	}
+}
+
+func TestFindUserByIdentityAmongSeveralUsers(t *testing.T) {
+	testStore := newTestStore(t)
+
+	tests := []struct {
+		name string
+		want store.User
+	}{
+		{"alice", createTestUser(t, testStore, exampleName)},
+		{"bob", createTestUser(t, testStore, "bob")},
+		{"alice at another issuer", createTestUserFromIssuer(t, testStore, "https://other.example.com", exampleName)},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := testStore.FindUserByIdentity(t.Context(), tt.want.Issuer, tt.want.Subject)
+			if err != nil {
+				t.Fatalf("find user by identity: %v", err)
+			}
+
+			if got != tt.want {
+				t.Errorf("got %+v, want %+v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestFindUserByIdentityAmongUsersWithoutThatSubject(t *testing.T) {
+	testStore := newTestStore(t)
+	createTestUser(t, testStore, exampleName)
+
+	_, err := testStore.FindUserByIdentity(t.Context(), exampleIssuer, "carol")
+	if !errors.Is(err, store.ErrNotFound) {
+		t.Errorf("error = %v, want ErrNotFound", err)
+	}
+}
+
+func TestFindUserByIdentityAmongUsersWithoutThatIssuer(t *testing.T) {
+	testStore := newTestStore(t)
+	createTestUser(t, testStore, exampleName)
+
+	_, err := testStore.FindUserByIdentity(t.Context(), "https://other.example.com", exampleName)
+	if !errors.Is(err, store.ErrNotFound) {
+		t.Errorf("error = %v, want ErrNotFound", err)
+	}
+}
+
+func TestUpdateUserDefaultDestination(t *testing.T) {
+	testStore := newTestStore(t)
+	created := createTestUser(t, testStore, exampleName)
+
+	got, err := testStore.UpdateUserDefaultDestination(t.Context(), created.ID, exampleDestination)
+	if err != nil {
+		t.Fatalf("update user default destination: %v", err)
+	}
+
+	want := created
+	want.DefaultDestination = exampleDestination
+
+	if got != want {
+		t.Errorf("got %+v, want %+v", got, want)
+	}
+}
+
+func TestUpdateUserDefaultDestinationAmongNoUsers(t *testing.T) {
+	testStore := newTestStore(t)
+
+	_, err := testStore.UpdateUserDefaultDestination(t.Context(), 999, exampleDestination)
+	if !errors.Is(err, store.ErrNotFound) {
+		t.Errorf("error = %v, want ErrNotFound", err)
+	}
+}
+
+func TestUpdateUserDefaultDestinationLeavesOtherUsersUnchanged(t *testing.T) {
+	testStore := newTestStore(t)
+	target := createTestUser(t, testStore, exampleName)
+	other := createTestUser(t, testStore, "bob")
+
+	_, err := testStore.UpdateUserDefaultDestination(t.Context(), target.ID, exampleDestination)
+	if err != nil {
+		t.Fatalf("update user default destination: %v", err)
+	}
+
+	got, err := testStore.FindUserByIdentity(t.Context(), other.Issuer, other.Subject)
+	if err != nil {
+		t.Fatalf("find user by identity: %v", err)
+	}
+
+	if got != other {
+		t.Errorf("got %+v, want %+v", got, other)
+	}
+}
+
+func createTestUser(t *testing.T, testStore *store.Store, name string) store.User {
+	t.Helper()
+
+	return createTestUserFromIssuer(t, testStore, exampleIssuer, name)
+}
+
+func createTestUserFromIssuer(t *testing.T, testStore *store.Store, issuer, name string) store.User {
+	t.Helper()
+
+	user, err := testStore.CreateUser(t.Context(), issuer, name, store.RoleUser)
+	if err != nil {
+		t.Fatalf("create user %s at %s: %v", name, issuer, err)
+	}
+
+	return user
+}
