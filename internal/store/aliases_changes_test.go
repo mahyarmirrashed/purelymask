@@ -25,12 +25,15 @@ var aliasChanges = []aliasChange{
 	{"delete", func(t *testing.T, testStore *store.Store, aliasID int64) (store.Alias, error) {
 		return testStore.DeleteAlias(t.Context(), aliasID)
 	}},
+	{"update destination", func(t *testing.T, testStore *store.Store, aliasID int64) (store.Alias, error) {
+		return testStore.UpdateAliasDestination(t.Context(), aliasID, "new@example.org")
+	}},
 	{"update note", func(t *testing.T, testStore *store.Store, aliasID int64) (store.Alias, error) {
 		return testStore.UpdateAliasNote(t.Context(), aliasID, exampleNote)
 	}},
 }
 
-func TestChangesToADeletedAliasReturnErrDeleted(t *testing.T) {
+func TestEveryChangeRejectsADeletedAlias(t *testing.T) {
 	for _, tt := range aliasChanges {
 		t.Run(tt.name, func(t *testing.T) {
 			testStore := newTestStore(t)
@@ -70,7 +73,7 @@ func TestChangesToADeletedAliasLeaveItUnchanged(t *testing.T) {
 	}
 }
 
-func TestChangesToAMissingAliasReturnErrNotFound(t *testing.T) {
+func TestEveryChangeRejectsAMissingAlias(t *testing.T) {
 	const missingAliasID = 999
 
 	for _, tt := range aliasChanges {

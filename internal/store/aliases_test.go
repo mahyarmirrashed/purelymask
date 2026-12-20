@@ -253,6 +253,28 @@ func TestDeleteAlias(t *testing.T) {
 	}
 }
 
+func TestUpdateAliasDestination(t *testing.T) {
+	const newDestination = "new@example.org"
+
+	testStore := newTestStore(t)
+	owner := createTestUser(t, testStore, exampleName)
+	created := createTestAlias(t, testStore, owner.ID, exampleDomain, exampleLocalPart, "")
+	enabled := enableTestAlias(t, testStore, created.ID)
+
+	got, err := testStore.UpdateAliasDestination(t.Context(), created.ID, newDestination)
+	if err != nil {
+		t.Fatalf("update alias destination: %v", err)
+	}
+
+	want := enabled
+	want.Destination = newDestination
+	want.UpdatedAt = got.UpdatedAt
+
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got %+v, want %+v", got, want)
+	}
+}
+
 func TestUpdateAliasNote(t *testing.T) {
 	testStore := newTestStore(t)
 	owner := createTestUser(t, testStore, exampleName)

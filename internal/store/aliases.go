@@ -137,6 +137,31 @@ func (s *Store) ListAllAliases(ctx context.Context, filter AliasFilter) ([]Alias
 	return aliases, nil
 }
 
+func (s *Store) UpdateAliasDestination(ctx context.Context, aliasID int64, destination string) (Alias, error) {
+	alias := Alias{ID: aliasID}
+
+	err := s.db.NewUpdate().
+		Model(&alias).
+		Set("destination = ?", destination).
+		Set("updated_at = ?", time.Now().UTC()).
+		WherePK().
+		Returning("*").
+		Scan(ctx)
+	if errors.Is(err, sql.ErrNoRows) {
+		return Alias{}, fmt.Errorf("update alias destination: %w", ErrNotFound)
+	}
+
+	if isTriggerConstraint(err) {
+		return Alias{}, fmt.Errorf("update alias destination: %w", ErrDeleted)
+	}
+
+	if err != nil {
+		return Alias{}, fmt.Errorf("update alias destination: %w", err)
+	}
+
+	return alias, nil
+}
+
 func (s *Store) UpdateAliasNote(ctx context.Context, aliasID int64, note string) (Alias, error) {
 	alias := Alias{ID: aliasID}
 
