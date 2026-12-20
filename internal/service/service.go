@@ -1,0 +1,48 @@
+package service
+
+import (
+	"context"
+	"errors"
+
+	"github.com/mahyarmirrashed/purelymask/internal/purelymail"
+	"github.com/mahyarmirrashed/purelymask/internal/store"
+)
+
+var (
+	ErrForbidden = errors.New("forbidden")
+	ErrInvalid   = errors.New("invalid input")
+	ErrState     = errors.New("unexpected state")
+)
+
+type Store interface {
+	CreateAlias(ctx context.Context, params store.CreateAliasParams) (store.Alias, error)
+	CreateApprovedDomain(ctx context.Context, name string) error
+	DeleteAlias(ctx context.Context, aliasID int64) (store.Alias, error)
+	DeleteApprovedDomain(ctx context.Context, name string) error
+	DisableAlias(ctx context.Context, aliasID int64) (store.Alias, error)
+	EnableAlias(ctx context.Context, aliasID, routingRuleID int64) (store.Alias, error)
+	FindAliasByID(ctx context.Context, aliasID int64) (store.Alias, error)
+	ListAliases(ctx context.Context, ownerID int64, filter store.AliasFilter) ([]store.Alias, error)
+	ListAllAliases(ctx context.Context, filter store.AliasFilter) ([]store.Alias, error)
+	ListApprovedDomains(ctx context.Context) ([]string, error)
+	UpdateAliasDestination(ctx context.Context, aliasID int64, destination string) (store.Alias, error)
+	UpdateAliasNote(ctx context.Context, aliasID int64, note string) (store.Alias, error)
+}
+
+type Purelymail interface {
+	CreateRoutingRule(ctx context.Context, request purelymail.CreateRoutingRuleRequest) error
+	DeleteRoutingRule(ctx context.Context, routingRuleID int64) error
+	FindRoutingRuleID(ctx context.Context, domainName, matchUser string) (int64, error)
+	ListDomains(ctx context.Context) ([]purelymail.Domain, error)
+	ListRoutingRules(ctx context.Context) ([]purelymail.RoutingRule, error)
+}
+
+type Service struct {
+	store      Store
+	purelymail Purelymail
+	rng        RNG
+}
+
+func New(store Store, purelymail Purelymail, rng RNG) *Service {
+	return &Service{store: store, purelymail: purelymail, rng: rng}
+}
