@@ -18,12 +18,14 @@ import (
 
 const (
 	aliceAuthorization = "Bearer alice-token"
+	adminAuthorization = "Bearer admin-token"
 	exampleDestination = "me@example.org"
 	otherDestination   = "other@example.org"
 )
 
 var (
 	aliceUser = store.User{ID: 1, Role: store.RoleUser, DefaultDestination: exampleDestination}
+	adminUser = store.User{ID: 2, Role: store.RoleAdmin}
 )
 
 var exampleAliasBody = map[string]any{
@@ -110,6 +112,12 @@ func (f *fakeService) ListDomains(context.Context) ([]service.Domain, error) {
 	return f.domains, f.err
 }
 
+func (f *fakeService) Reconcile(context.Context) ([]store.Alias, error) {
+	f.calls++
+
+	return f.aliases, f.err
+}
+
 func (f *fakeService) UnapproveDomain(_ context.Context, user store.User, domain string) error {
 	f.calls++
 	f.gotUser = user
@@ -180,6 +188,12 @@ func newRouter(authenticator api.Authenticator, service api.Service) http.Handle
 
 func newRouterWithAlice(service api.Service) http.Handler {
 	authenticator := &fakeAuthenticator{users: map[string]store.User{"alice-token": aliceUser}}
+
+	return newRouter(authenticator, service)
+}
+
+func newRouterWithAdmin(service api.Service) http.Handler {
+	authenticator := &fakeAuthenticator{users: map[string]store.User{"admin-token": adminUser}}
 
 	return newRouter(authenticator, service)
 }

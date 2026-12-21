@@ -22,6 +22,7 @@ type Service interface {
 	CreateAlias(ctx context.Context, user store.User, params service.CreateParams) (store.Alias, error)
 	ListAliases(ctx context.Context, user store.User, filter store.AliasFilter) ([]store.Alias, error)
 	ListDomains(ctx context.Context) ([]service.Domain, error)
+	Reconcile(ctx context.Context) ([]store.Alias, error)
 	UnapproveDomain(ctx context.Context, user store.User, domain string) error
 	UpdateDefaultDestination(ctx context.Context, user store.User, destination string) (store.User, error)
 }
@@ -50,6 +51,8 @@ func NewRouter(authenticator Authenticator, service Service, logger *slog.Logger
 
 		v1.Get("/me", s.handleGetMe)
 		v1.Patch("/me", s.handlePatchMe)
+
+		v1.Post("/reconcile", s.handleReconcile)
 	})
 
 	return http.MaxBytesHandler(router, maxBodyBytes)
