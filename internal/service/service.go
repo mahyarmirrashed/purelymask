@@ -27,6 +27,7 @@ type Store interface {
 	ListApprovedDomains(ctx context.Context) ([]string, error)
 	UpdateAliasDestination(ctx context.Context, aliasID int64, destination string) (store.Alias, error)
 	UpdateAliasNote(ctx context.Context, aliasID int64, note string) (store.Alias, error)
+	UpdateUserDefaultDestination(ctx context.Context, userID int64, destination string) (store.User, error)
 }
 
 type Purelymail interface {
