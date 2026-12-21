@@ -158,7 +158,8 @@ func TestListRoutingRules(t *testing.T) {
 	var received receivedRequest
 
 	const rulesResponse = `{"type":"success","result":{"rules":[
-		{"id":7,"domainName":"example.com","prefix":false,"matchUser":"x7k2","targetAddresses":["spam@example.com","other@example.com"],"catchall":false},
+		{"id":7,"domainName":"example.com","prefix":false,"matchUser":"x7k2",
+		 "targetAddresses":["spam@example.com","other@example.com"],"catchall":false},
 		{"id":8,"domainName":"example.com","prefix":true,"matchUser":"","targetAddresses":["all@example.com"],"catchall":true}
 	]}}`
 
@@ -170,7 +171,12 @@ func TestListRoutingRules(t *testing.T) {
 	}
 
 	wantRules := []purelymail.RoutingRule{
-		{ID: 7, DomainName: "example.com", MatchUser: "x7k2", TargetAddresses: []string{"spam@example.com", "other@example.com"}},
+		{
+			ID:              7,
+			DomainName:      "example.com",
+			MatchUser:       "x7k2",
+			TargetAddresses: []string{"spam@example.com", "other@example.com"},
+		},
 		{ID: 8, DomainName: "example.com", Prefix: true, TargetAddresses: []string{"all@example.com"}, Catchall: true},
 	}
 	if received.path != "/api/v0/listRoutingRules" {

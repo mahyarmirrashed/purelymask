@@ -65,7 +65,14 @@ func TestCreateAliasSetsTimestamps(t *testing.T) {
 func TestCreateAliasRejectsUnknownOwner(t *testing.T) {
 	testStore := newTestStore(t)
 
-	_, err := testStore.CreateAlias(t.Context(), store.CreateAliasParams{OwnerID: 999, Domain: exampleDomain, LocalPart: exampleLocalPart, Destination: exampleDestination})
+	params := store.CreateAliasParams{
+		OwnerID:     999,
+		Domain:      exampleDomain,
+		LocalPart:   exampleLocalPart,
+		Destination: exampleDestination,
+	}
+
+	_, err := testStore.CreateAlias(t.Context(), params)
 	if err == nil {
 		t.Error("want an error, got nil")
 	}
@@ -77,7 +84,14 @@ func TestCreateAliasRejectsAddressInUse(t *testing.T) {
 
 	createTestAlias(t, testStore, owner.ID, exampleDomain, exampleLocalPart, "")
 
-	_, err := testStore.CreateAlias(t.Context(), store.CreateAliasParams{OwnerID: owner.ID, Domain: exampleDomain, LocalPart: exampleLocalPart, Destination: exampleDestination})
+	params := store.CreateAliasParams{
+		OwnerID:     owner.ID,
+		Domain:      exampleDomain,
+		LocalPart:   exampleLocalPart,
+		Destination: exampleDestination,
+	}
+
+	_, err := testStore.CreateAlias(t.Context(), params)
 	if !errors.Is(err, store.ErrExists) {
 		t.Errorf("error = %v, want ErrExists", err)
 	}
@@ -90,7 +104,14 @@ func TestCreateAliasRejectsAddressInUseByAnotherOwner(t *testing.T) {
 
 	createTestAlias(t, testStore, owner.ID, exampleDomain, exampleLocalPart, "")
 
-	_, err := testStore.CreateAlias(t.Context(), store.CreateAliasParams{OwnerID: other.ID, Domain: exampleDomain, LocalPart: exampleLocalPart, Destination: exampleDestination})
+	params := store.CreateAliasParams{
+		OwnerID:     other.ID,
+		Domain:      exampleDomain,
+		LocalPart:   exampleLocalPart,
+		Destination: exampleDestination,
+	}
+
+	_, err := testStore.CreateAlias(t.Context(), params)
 	if !errors.Is(err, store.ErrExists) {
 		t.Errorf("error = %v, want ErrExists", err)
 	}
@@ -104,7 +125,14 @@ func TestCreateAliasRejectsAddressOfDeletedAlias(t *testing.T) {
 
 	deleteTestAlias(t, testStore, existing.ID)
 
-	_, err := testStore.CreateAlias(t.Context(), store.CreateAliasParams{OwnerID: owner.ID, Domain: exampleDomain, LocalPart: exampleLocalPart, Destination: exampleDestination})
+	params := store.CreateAliasParams{
+		OwnerID:     owner.ID,
+		Domain:      exampleDomain,
+		LocalPart:   exampleLocalPart,
+		Destination: exampleDestination,
+	}
+
+	_, err := testStore.CreateAlias(t.Context(), params)
 	if !errors.Is(err, store.ErrExists) {
 		t.Errorf("error = %v, want ErrExists", err)
 	}
@@ -619,7 +647,13 @@ func TestListAllAliasesByState(t *testing.T) {
 func createTestAlias(t *testing.T, testStore *store.Store, ownerID int64, domain, localPart, site string) store.Alias {
 	t.Helper()
 
-	params := store.CreateAliasParams{OwnerID: ownerID, Domain: domain, LocalPart: localPart, Destination: exampleDestination, Site: site}
+	params := store.CreateAliasParams{
+		OwnerID:     ownerID,
+		Domain:      domain,
+		LocalPart:   localPart,
+		Destination: exampleDestination,
+		Site:        site,
+	}
 
 	alias, err := testStore.CreateAlias(t.Context(), params)
 	if err != nil {

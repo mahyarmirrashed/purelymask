@@ -125,7 +125,12 @@ func (s *Service) ListAliases(ctx context.Context, user store.User, filter store
 	return s.store.ListAliases(ctx, user.ID, filter)
 }
 
-func (s *Service) RetargetAlias(ctx context.Context, user store.User, aliasID int64, destination string) (store.Alias, error) {
+func (s *Service) RetargetAlias(
+	ctx context.Context,
+	user store.User,
+	aliasID int64,
+	destination string,
+) (store.Alias, error) {
 	err := checkIsAddress(destination)
 	if err != nil {
 		return store.Alias{}, fmt.Errorf("retarget alias: %w", err)
@@ -163,7 +168,12 @@ func (s *Service) RetargetAlias(ctx context.Context, user store.User, aliasID in
 	return s.activate(ctx, retargeted)
 }
 
-func (s *Service) UpdateAliasNote(ctx context.Context, user store.User, aliasID int64, note string) (store.Alias, error) {
+func (s *Service) UpdateAliasNote(
+	ctx context.Context,
+	user store.User,
+	aliasID int64,
+	note string,
+) (store.Alias, error) {
 	alias, err := s.findAliasUserMayManage(ctx, user, aliasID)
 	if err != nil {
 		return store.Alias{}, err

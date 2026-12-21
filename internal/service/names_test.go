@@ -130,14 +130,20 @@ func TestCreateAliasWithSiteMode(t *testing.T) {
 		t.Run(tt.site, func(t *testing.T) {
 			env := newTestEnv(t)
 
-			created, err := env.service.CreateAlias(t.Context(), env.alice, service.CreateParams{Mode: service.ModeSite, Site: tt.site})
+			params := service.CreateParams{Mode: service.ModeSite, Site: tt.site}
+
+			created, err := env.service.CreateAlias(t.Context(), env.alice, params)
 			if err != nil {
 				t.Fatalf("create: %v", err)
 			}
 
 			wantLength := len(tt.wantPrefix) + siteSuffixLength
 
-			if !lettersAndDigits.MatchString(created.LocalPart) || len(created.LocalPart) != wantLength || created.LocalPart[:len(tt.wantPrefix)] != tt.wantPrefix {
+			isLettersAndDigits := lettersAndDigits.MatchString(created.LocalPart)
+			hasWantLength := len(created.LocalPart) == wantLength
+			hasWantPrefix := strings.HasPrefix(created.LocalPart, tt.wantPrefix)
+
+			if !isLettersAndDigits || !hasWantLength || !hasWantPrefix {
 				t.Errorf("local part = %q, want %q and %d letters and digits", created.LocalPart, tt.wantPrefix, siteSuffixLength)
 			}
 		})

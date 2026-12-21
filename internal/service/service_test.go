@@ -440,7 +440,10 @@ func TestRetargetAliasThatIsEnabled(t *testing.T) {
 		TargetAddresses: []string{otherDestination},
 	}}
 	if got.Destination != otherDestination || !reflect.DeepEqual(env.purelymail.rules, want) {
-		t.Errorf("destination = %q, rules = %+v, want %q and %+v", got.Destination, env.purelymail.rules, otherDestination, want)
+		t.Errorf(
+			"destination = %q, rules = %+v, want %q and %+v",
+			got.Destination, env.purelymail.rules, otherDestination, want,
+		)
 	}
 }
 

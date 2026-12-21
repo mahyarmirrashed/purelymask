@@ -6,7 +6,11 @@ import (
 	"github.com/mahyarmirrashed/purelymask/internal/store"
 )
 
-func (s *Service) UpdateDefaultDestination(ctx context.Context, user store.User, destination string) (store.User, error) {
+func (s *Service) UpdateDefaultDestination(
+	ctx context.Context,
+	user store.User,
+	destination string,
+) (store.User, error) {
 	err := checkIsAddress(destination)
 	if err != nil {
 		return store.User{}, err
