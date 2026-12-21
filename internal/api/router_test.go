@@ -1,16 +1,14 @@
-package api
+package api_test
 
 import (
 	"net/http"
-	"net/http/httptest"
 	"testing"
 )
 
-func TestHealthz(t *testing.T) {
-	recorder := httptest.NewRecorder()
-	request := httptest.NewRequest(http.MethodGet, "/healthz", nil)
+func TestHealthzNeedsNoAuthentication(t *testing.T) {
+	handler := newRouterWithAlice(&fakeService{})
 
-	NewRouter().ServeHTTP(recorder, request)
+	recorder := serve(handler, http.MethodGet, "/healthz", "", "")
 
 	if recorder.Code != http.StatusOK {
 		t.Errorf("status = %d, want %d", recorder.Code, http.StatusOK)

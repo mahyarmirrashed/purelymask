@@ -1,0 +1,53 @@
+package api_test
+
+import (
+	"errors"
+	"fmt"
+	"net/http"
+	"strings"
+	"testing"
+
+	"github.com/mahyarmirrashed/purelymask/internal/service"
+	"github.com/mahyarmirrashed/purelymask/internal/store"
+)
+
+func TestServiceErrorsMapToStatuses(t *testing.T) {
+	tests := []struct {
+		name       string
+		err        error
+		wantStatus int
+	}{
+		{"invalid", service.ErrInvalid, http.StatusBadRequest},
+		{"forbidden", service.ErrForbidden, http.StatusForbidden},
+		{"not found", store.ErrNotFound, http.StatusNotFound},
+		{"wrong state", service.ErrState, http.StatusConflict},
+		{"exists", store.ErrExists, http.StatusConflict},
+		{"deleted", store.ErrDeleted, http.StatusConflict},
+		{"anything else", errors.New("unexpected"), http.StatusInternalServerError},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			handler := newRouterWithAlice(&fakeService{err: fmt.Errorf("update: %w", tt.err)})
+
+			body := `{"defaultDestination":"` + otherDestination + `"}`
+			recorder := serve(handler, http.MethodPatch, "/v1/me", aliceAuthorization, body)
+
+			if recorder.Code != tt.wantStatus {
+				t.Errorf("status = %d, want %d", recorder.Code, tt.wantStatus)
+			}
+		})
+	}
+}
+
+func TestServiceErrorTextDoesNotReachTheClient(t *testing.T) {
+	cause := errors.New("purelymail answered: token abc123 is not valid")
+	handler := newRouterWithAlice(&fakeService{err: cause})
+
+	body := `{"defaultDestination":"` + otherDestination + `"}`
+	recorder := serve(handler, http.MethodPatch, "/v1/me", aliceAuthorization, body)
+
+	if strings.Contains(recorder.Body.String(), "abc123") {
+		t.Errorf("body = %q, want none of the error text", recorder.Body.String())
+	}
+}

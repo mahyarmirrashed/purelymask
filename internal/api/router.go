@@ -1,16 +1,45 @@
 package api
 
 import (
+	"context"
+	"log/slog"
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
+
+	"github.com/mahyarmirrashed/purelymask/internal/store"
 )
 
-func NewRouter() http.Handler {
+const maxBodyBytes = 4 << 10
+
+type Authenticator interface {
+	Authenticate(ctx context.Context, accessToken string) (store.User, error)
+}
+
+type Service interface {
+	UpdateDefaultDestination(ctx context.Context, user store.User, destination string) (store.User, error)
+}
+
+type server struct {
+	authenticator Authenticator
+	service       Service
+	logger        *slog.Logger
+}
+
+func NewRouter(authenticator Authenticator, service Service, logger *slog.Logger) http.Handler {
+	s := &server{authenticator: authenticator, service: service, logger: logger}
+
 	router := chi.NewRouter()
 	router.Get("/healthz", handleHealth)
 
-	return router
+	router.Route("/v1", func(v1 chi.Router) {
+		v1.Use(s.authenticate)
+
+		v1.Get("/me", s.handleGetMe)
+		v1.Patch("/me", s.handlePatchMe)
+	})
+
+	return http.MaxBytesHandler(router, maxBodyBytes)
 }
 
 func handleHealth(w http.ResponseWriter, _ *http.Request) {
