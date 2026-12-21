@@ -10,6 +10,65 @@ import (
 	"github.com/mahyarmirrashed/purelymask/internal/store"
 )
 
+func TestListDomainsReportsSymbolicSubaddressingFromPurelymail(t *testing.T) {
+	env := newTestEnv(t)
+	env.purelymail.domains[0].SymbolicSubaddressing = true
+	approveTestDomain(t, env, anotherDomain)
+
+	got, err := env.service.ListDomains(t.Context())
+	if err != nil {
+		t.Fatalf("list domains: %v", err)
+	}
+
+	want := []service.Domain{
+		{Name: anotherDomain, SymbolicSubaddressing: false},
+		{Name: exampleDomain, SymbolicSubaddressing: true},
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("domains = %+v, want %+v", got, want)
+	}
+}
+
+func TestListDomainsMatchesPurelymailNamesIgnoringCase(t *testing.T) {
+	env := newTestEnv(t)
+	env.purelymail.domains = []purelymail.Domain{{Name: "EXAMPLE.com", SymbolicSubaddressing: true}}
+
+	got, err := env.service.ListDomains(t.Context())
+	if err != nil {
+		t.Fatalf("list domains: %v", err)
+	}
+
+	want := []service.Domain{{Name: exampleDomain, SymbolicSubaddressing: true}}
+	if !slices.Equal(got, want) {
+		t.Errorf("domains = %+v, want %+v", got, want)
+	}
+}
+
+func TestListDomainsReportsFalseForADomainPurelymailNoLongerLists(t *testing.T) {
+	env := newTestEnv(t)
+	env.purelymail.domains = nil
+
+	got, err := env.service.ListDomains(t.Context())
+	if err != nil {
+		t.Fatalf("list domains: %v", err)
+	}
+
+	want := []service.Domain{{Name: exampleDomain, SymbolicSubaddressing: false}}
+	if !slices.Equal(got, want) {
+		t.Errorf("domains = %+v, want %+v", got, want)
+	}
+}
+
+func TestListDomainsWhenListingPurelymailDomainsFails(t *testing.T) {
+	env := newTestEnv(t)
+	env.purelymail.fail(opListDomains)
+
+	_, err := env.service.ListDomains(t.Context())
+	if !errors.Is(err, errFake) {
+		t.Errorf("error = %v, want the fake failure", err)
+	}
+}
+
 func TestApproveDomainLetsUsersCreateAliasesOnIt(t *testing.T) {
 	env := newTestEnv(t)
 	approveTestDomain(t, env, anotherDomain)

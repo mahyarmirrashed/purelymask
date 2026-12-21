@@ -11,6 +11,11 @@ import (
 	"github.com/mahyarmirrashed/purelymask/internal/store"
 )
 
+type Domain struct {
+	Name                  string
+	SymbolicSubaddressing bool
+}
+
 func (s *Service) ApproveDomain(ctx context.Context, user store.User, domain string) error {
 	err := checkIsAdmin(user)
 	if err != nil {
@@ -23,6 +28,40 @@ func (s *Service) ApproveDomain(ctx context.Context, user store.User, domain str
 	}
 
 	return s.store.CreateApprovedDomain(ctx, domain)
+}
+
+func (s *Service) ListDomains(ctx context.Context) ([]Domain, error) {
+	approved, err := s.store.ListApprovedDomains(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	listed, err := s.purelymail.ListDomains(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list purelymail domains: %w", err)
+	}
+
+	symbolicSubaddressing := func(name string) bool {
+		for _, candidate := range listed {
+			if strings.EqualFold(candidate.Name, name) {
+				return candidate.SymbolicSubaddressing
+			}
+		}
+
+		return false
+	}
+
+	domains := make([]Domain, 0, len(approved))
+	for _, name := range approved {
+		domain := Domain{
+			Name:                  name,
+			SymbolicSubaddressing: symbolicSubaddressing(name),
+		}
+
+		domains = append(domains, domain)
+	}
+
+	return domains, nil
 }
 
 func (s *Service) UnapproveDomain(ctx context.Context, user store.User, domain string) error {
