@@ -9,7 +9,11 @@ linters:
     - exhaustive
     - funcorder
     - govet
+    - lll
     - staticcheck
+  settings:
+    lll:
+      line-length: 120
 formatters:
   enable:
     - gofmt
