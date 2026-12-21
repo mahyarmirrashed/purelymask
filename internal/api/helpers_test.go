@@ -59,6 +59,8 @@ type fakeService struct {
 	gotDomain      string
 	gotParams      service.CreateParams
 	gotFilter      store.AliasFilter
+	gotAliasID     int64
+	gotNote        string
 }
 
 func (f *fakeAuthenticator) Authenticate(_ context.Context, accessToken string) (store.User, error) {
@@ -94,6 +96,30 @@ func (f *fakeService) CreateAlias(
 	return f.alias, f.err
 }
 
+func (f *fakeService) DeleteAlias(_ context.Context, user store.User, aliasID int64) (store.Alias, error) {
+	f.calls++
+	f.gotUser = user
+	f.gotAliasID = aliasID
+
+	return f.alias, f.err
+}
+
+func (f *fakeService) DisableAlias(_ context.Context, user store.User, aliasID int64) (store.Alias, error) {
+	f.calls++
+	f.gotUser = user
+	f.gotAliasID = aliasID
+
+	return f.alias, f.err
+}
+
+func (f *fakeService) EnableAlias(_ context.Context, user store.User, aliasID int64) (store.Alias, error) {
+	f.calls++
+	f.gotUser = user
+	f.gotAliasID = aliasID
+
+	return f.alias, f.err
+}
+
 func (f *fakeService) ListAliases(
 	_ context.Context,
 	user store.User,
@@ -124,6 +150,20 @@ func (f *fakeService) UnapproveDomain(_ context.Context, user store.User, domain
 	f.gotDomain = domain
 
 	return f.err
+}
+
+func (f *fakeService) UpdateAliasNote(
+	_ context.Context,
+	user store.User,
+	aliasID int64,
+	note string,
+) (store.Alias, error) {
+	f.calls++
+	f.gotUser = user
+	f.gotAliasID = aliasID
+	f.gotNote = note
+
+	return f.alias, f.err
 }
 
 func (f *fakeService) UpdateDefaultDestination(

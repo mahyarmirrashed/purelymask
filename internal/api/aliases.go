@@ -2,8 +2,11 @@ package api
 
 import (
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
+
+	"github.com/go-chi/chi/v5"
 
 	"github.com/mahyarmirrashed/purelymask/internal/ascii"
 	"github.com/mahyarmirrashed/purelymask/internal/service"
@@ -61,6 +64,54 @@ func (s *server) handleCreateAlias(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, newAliasResponse(alias))
 }
 
+func (s *server) handleDeleteAlias(w http.ResponseWriter, r *http.Request) {
+	aliasID, err := aliasIDOf(r)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid alias id")
+		return
+	}
+
+	_, err = s.service.DeleteAlias(r.Context(), userOf(r), aliasID)
+	if err != nil {
+		s.writeServiceError(w, r, err)
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *server) handleDisableAlias(w http.ResponseWriter, r *http.Request) {
+	aliasID, err := aliasIDOf(r)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid alias id")
+		return
+	}
+
+	alias, err := s.service.DisableAlias(r.Context(), userOf(r), aliasID)
+	if err != nil {
+		s.writeServiceError(w, r, err)
+		return
+	}
+
+	writeJSON(w, http.StatusOK, newAliasResponse(alias))
+}
+
+func (s *server) handleEnableAlias(w http.ResponseWriter, r *http.Request) {
+	aliasID, err := aliasIDOf(r)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid alias id")
+		return
+	}
+
+	alias, err := s.service.EnableAlias(r.Context(), userOf(r), aliasID)
+	if err != nil {
+		s.writeServiceError(w, r, err)
+		return
+	}
+
+	writeJSON(w, http.StatusOK, newAliasResponse(alias))
+}
+
 func (s *server) handleListAliases(w http.ResponseWriter, r *http.Request) {
 	query := r.URL.Query()
 	domain := query.Get("domain")
@@ -86,6 +137,36 @@ func (s *server) handleListAliases(w http.ResponseWriter, r *http.Request) {
 	}
 
 	writeJSON(w, http.StatusOK, newAliasResponses(aliases))
+}
+
+func (s *server) handleUpdateAliasNote(w http.ResponseWriter, r *http.Request) {
+	aliasID, err := aliasIDOf(r)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid alias id")
+		return
+	}
+
+	var request struct {
+		Note *string `json:"note"`
+	}
+
+	err = decodeJSON(r, &request)
+	if err != nil || request.Note == nil || !ascii.IsPrintable(*request.Note) {
+		writeError(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+
+	alias, err := s.service.UpdateAliasNote(r.Context(), userOf(r), aliasID, *request.Note)
+	if err != nil {
+		s.writeServiceError(w, r, err)
+		return
+	}
+
+	writeJSON(w, http.StatusOK, newAliasResponse(alias))
+}
+
+func aliasIDOf(r *http.Request) (int64, error) {
+	return strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
 }
 
 func newAliasResponse(alias store.Alias) aliasResponse {

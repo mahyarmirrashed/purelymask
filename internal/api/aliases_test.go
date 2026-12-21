@@ -203,3 +203,158 @@ func TestListAliasesAnswersWithTheServiceError(t *testing.T) {
 		t.Errorf("status = %d, want %d", recorder.Code, http.StatusInternalServerError)
 	}
 }
+
+var routesOfOneAlias = []struct {
+	name   string
+	method string
+	suffix string
+	body   string
+}{
+	{"update the note", http.MethodPatch, "", `{"note":"for banks"}`},
+	{"delete", http.MethodDelete, "", ""},
+	{"disable", http.MethodPost, "/disable", ""},
+	{"enable", http.MethodPost, "/enable", ""},
+}
+
+func TestEnableAndDisableAlias(t *testing.T) {
+	for _, action := range []string{"enable", "disable"} {
+		t.Run(action, func(t *testing.T) {
+			fake := &fakeService{alias: exampleAlias()}
+			handler := newRouterWithAlice(fake)
+
+			recorder := serve(handler, http.MethodPost, "/v1/aliases/7/"+action, aliceAuthorization, "")
+
+			if recorder.Code != http.StatusOK {
+				t.Fatalf("status = %d, want %d", recorder.Code, http.StatusOK)
+			}
+
+			if fake.gotUser != aliceUser || fake.gotAliasID != 7 {
+				t.Errorf("service got %+v and %d, want %+v and 7", fake.gotUser, fake.gotAliasID, aliceUser)
+			}
+
+			if got := decodeBody(t, recorder); !reflect.DeepEqual(got, exampleAliasBody) {
+				t.Errorf("body = %v, want %v", got, exampleAliasBody)
+			}
+		})
+	}
+}
+
+func TestDeleteAlias(t *testing.T) {
+	fake := &fakeService{alias: exampleAlias()}
+	handler := newRouterWithAlice(fake)
+
+	recorder := serve(handler, http.MethodDelete, "/v1/aliases/7", aliceAuthorization, "")
+
+	if recorder.Code != http.StatusNoContent {
+		t.Errorf("status = %d, want %d", recorder.Code, http.StatusNoContent)
+	}
+
+	if recorder.Body.Len() != 0 {
+		t.Errorf("body = %q, want none", recorder.Body.String())
+	}
+
+	if fake.gotUser != aliceUser || fake.gotAliasID != 7 {
+		t.Errorf("service got %+v and %d, want %+v and 7", fake.gotUser, fake.gotAliasID, aliceUser)
+	}
+}
+
+func TestUpdateAliasNote(t *testing.T) {
+	fake := &fakeService{alias: exampleAlias()}
+	handler := newRouterWithAlice(fake)
+
+	recorder := serve(handler, http.MethodPatch, "/v1/aliases/7", aliceAuthorization, `{"note":"for banks"}`)
+
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("status = %d, want %d", recorder.Code, http.StatusOK)
+	}
+
+	if fake.gotUser != aliceUser || fake.gotAliasID != 7 || fake.gotNote != "for banks" {
+		t.Errorf("service got %+v, %d and %q, want %+v, 7 and %q",
+			fake.gotUser, fake.gotAliasID, fake.gotNote, aliceUser, "for banks")
+	}
+
+	if got := decodeBody(t, recorder); !reflect.DeepEqual(got, exampleAliasBody) {
+		t.Errorf("body = %v, want %v", got, exampleAliasBody)
+	}
+}
+
+func TestUpdateAliasNoteWithAnEmptyNoteClearsTheNote(t *testing.T) {
+	fake := &fakeService{alias: exampleAlias()}
+	handler := newRouterWithAlice(fake)
+
+	recorder := serve(handler, http.MethodPatch, "/v1/aliases/7", aliceAuthorization, `{"note":""}`)
+
+	if recorder.Code != http.StatusOK || fake.calls != 1 || fake.gotNote != "" {
+		t.Errorf("status = %d, calls = %d, note = %q, want %d, 1 and an empty note",
+			recorder.Code, fake.calls, fake.gotNote, http.StatusOK)
+	}
+}
+
+func TestUpdateAliasNoteRejectsABodyTheServiceShouldNotSee(t *testing.T) {
+	tests := []struct {
+		name string
+		body string
+	}{
+		{"not json", `{"note":`},
+		{"no note, which must not clear it", `{}`},
+		{"an unknown field", `{"note":"x","state":"deleted"}`},
+		{"a note with a newline", `{"note":"for\nbanks"}`},
+		{"a note with a NUL byte", `{"note":"for\u0000banks"}`},
+		{"a note with a non-ASCII character", `{"note":"café"}`},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			fake := &fakeService{}
+			handler := newRouterWithAlice(fake)
+
+			recorder := serve(handler, http.MethodPatch, "/v1/aliases/7", aliceAuthorization, tt.body)
+
+			if recorder.Code != http.StatusBadRequest {
+				t.Errorf("status = %d, want %d", recorder.Code, http.StatusBadRequest)
+			}
+
+			if fake.calls != 0 {
+				t.Errorf("service was called %d times, want none", fake.calls)
+			}
+		})
+	}
+}
+
+func TestRoutesOfOneAliasRejectAnIdThatIsNotANumber(t *testing.T) {
+	ids := []string{"abc", "7x", "1.5", "99999999999999999999"}
+
+	for _, route := range routesOfOneAlias {
+		for _, id := range ids {
+			t.Run(route.name+" with "+id, func(t *testing.T) {
+				fake := &fakeService{}
+				handler := newRouterWithAlice(fake)
+
+				path := "/v1/aliases/" + id + route.suffix
+				recorder := serve(handler, route.method, path, aliceAuthorization, route.body)
+
+				if recorder.Code != http.StatusBadRequest {
+					t.Errorf("status = %d, want %d", recorder.Code, http.StatusBadRequest)
+				}
+
+				if fake.calls != 0 {
+					t.Errorf("service was called %d times, want none", fake.calls)
+				}
+			})
+		}
+	}
+}
+
+func TestRoutesOfOneAliasAnswerWithTheServiceError(t *testing.T) {
+	for _, route := range routesOfOneAlias {
+		t.Run(route.name, func(t *testing.T) {
+			handler := newRouterWithAlice(&fakeService{err: store.ErrNotFound})
+
+			recorder := serve(handler, route.method, "/v1/aliases/7"+route.suffix, aliceAuthorization, route.body)
+
+			if recorder.Code != http.StatusNotFound {
+				t.Errorf("status = %d, want %d", recorder.Code, http.StatusNotFound)
+			}
+		})
+	}
+}

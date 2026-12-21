@@ -20,10 +20,14 @@ type Authenticator interface {
 type Service interface {
 	ApproveDomain(ctx context.Context, user store.User, domain string) error
 	CreateAlias(ctx context.Context, user store.User, params service.CreateParams) (store.Alias, error)
+	DeleteAlias(ctx context.Context, user store.User, aliasID int64) (store.Alias, error)
+	DisableAlias(ctx context.Context, user store.User, aliasID int64) (store.Alias, error)
+	EnableAlias(ctx context.Context, user store.User, aliasID int64) (store.Alias, error)
 	ListAliases(ctx context.Context, user store.User, filter store.AliasFilter) ([]store.Alias, error)
 	ListDomains(ctx context.Context) ([]service.Domain, error)
 	Reconcile(ctx context.Context) ([]store.Alias, error)
 	UnapproveDomain(ctx context.Context, user store.User, domain string) error
+	UpdateAliasNote(ctx context.Context, user store.User, aliasID int64, note string) (store.Alias, error)
 	UpdateDefaultDestination(ctx context.Context, user store.User, destination string) (store.User, error)
 }
 
@@ -44,6 +48,10 @@ func NewRouter(authenticator Authenticator, service Service, logger *slog.Logger
 
 		v1.Get("/aliases", s.handleListAliases)
 		v1.Post("/aliases", s.handleCreateAlias)
+		v1.Patch("/aliases/{id}", s.handleUpdateAliasNote)
+		v1.Delete("/aliases/{id}", s.handleDeleteAlias)
+		v1.Post("/aliases/{id}/disable", s.handleDisableAlias)
+		v1.Post("/aliases/{id}/enable", s.handleEnableAlias)
 
 		v1.Get("/domains", s.handleListDomains)
 		v1.Put("/domains/{name}", s.handleApproveDomain)
