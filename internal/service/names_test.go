@@ -21,6 +21,28 @@ const (
 
 var lettersAndDigits = regexp.MustCompile("^[" + allowedCharacters + "]+$")
 
+func TestCryptoRNGReturnsEveryNumberBelowTheUpperBoundAndNothingElse(t *testing.T) {
+	const upperBound = 3
+
+	// 100 draws miss a number with a chance of about 7 in 10^18
+	const draws = 100
+
+	seen := make(map[int]bool)
+
+	for range draws {
+		number := service.CryptoRNG(upperBound)
+		if number < 0 || number >= upperBound {
+			t.Fatalf("number = %d, want one in [0, %d)", number, upperBound)
+		}
+
+		seen[number] = true
+	}
+
+	if len(seen) != upperBound {
+		t.Errorf("saw %d different numbers, want %d", len(seen), upperBound)
+	}
+}
+
 func TestCreateAliasWithRandomMode(t *testing.T) {
 	env := newTestEnv(t)
 

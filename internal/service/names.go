@@ -1,7 +1,9 @@
 package service
 
 import (
+	"crypto/rand"
 	"fmt"
+	"math/big"
 	"strings"
 
 	"golang.org/x/net/publicsuffix"
@@ -57,6 +59,15 @@ var nouns = []string{
 	"squid", "stoat", "stork", "swan", "tapir", "tiger", "toad", "trout",
 	"turtle", "vole", "walrus", "weasel", "whale", "wolf", "wombat", "yak",
 	"zebra",
+}
+
+func CryptoRNG(upperBound int) int {
+	number, err := rand.Int(rand.Reader, big.NewInt(int64(upperBound)))
+	if err != nil {
+		panic(err) // rand.Reader never fails, see go doc crypto/rand.Read
+	}
+
+	return int(number.Int64())
 }
 
 func randomLettersAndDigits(rng RNG, length int) string {
