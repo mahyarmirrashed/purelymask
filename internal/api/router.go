@@ -7,6 +7,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/mahyarmirrashed/purelymask/internal/service"
 	"github.com/mahyarmirrashed/purelymask/internal/store"
 )
 
@@ -17,6 +18,9 @@ type Authenticator interface {
 }
 
 type Service interface {
+	ApproveDomain(ctx context.Context, user store.User, domain string) error
+	ListDomains(ctx context.Context) ([]service.Domain, error)
+	UnapproveDomain(ctx context.Context, user store.User, domain string) error
 	UpdateDefaultDestination(ctx context.Context, user store.User, destination string) (store.User, error)
 }
 
@@ -34,6 +38,10 @@ func NewRouter(authenticator Authenticator, service Service, logger *slog.Logger
 
 	router.Route("/v1", func(v1 chi.Router) {
 		v1.Use(s.authenticate)
+
+		v1.Get("/domains", s.handleListDomains)
+		v1.Put("/domains/{name}", s.handleApproveDomain)
+		v1.Delete("/domains/{name}", s.handleUnapproveDomain)
 
 		v1.Get("/me", s.handleGetMe)
 		v1.Patch("/me", s.handlePatchMe)

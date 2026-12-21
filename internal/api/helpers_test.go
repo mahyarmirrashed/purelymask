@@ -11,6 +11,7 @@ import (
 
 	"github.com/mahyarmirrashed/purelymask/internal/api"
 	"github.com/mahyarmirrashed/purelymask/internal/auth"
+	"github.com/mahyarmirrashed/purelymask/internal/service"
 	"github.com/mahyarmirrashed/purelymask/internal/store"
 )
 
@@ -29,10 +30,12 @@ type fakeAuthenticator struct {
 
 type fakeService struct {
 	updatedUser    store.User
+	domains        []service.Domain
 	err            error
 	calls          int
 	gotUser        store.User
 	gotDestination string
+	gotDomain      string
 }
 
 func (f *fakeAuthenticator) Authenticate(_ context.Context, accessToken string) (store.User, error) {
@@ -48,6 +51,28 @@ func (f *fakeAuthenticator) Authenticate(_ context.Context, accessToken string) 
 	return user, nil
 }
 
+func (f *fakeService) ApproveDomain(_ context.Context, user store.User, domain string) error {
+	f.calls++
+	f.gotUser = user
+	f.gotDomain = domain
+
+	return f.err
+}
+
+func (f *fakeService) ListDomains(context.Context) ([]service.Domain, error) {
+	f.calls++
+
+	return f.domains, f.err
+}
+
+func (f *fakeService) UnapproveDomain(_ context.Context, user store.User, domain string) error {
+	f.calls++
+	f.gotUser = user
+	f.gotDomain = domain
+
+	return f.err
+}
+
 func (f *fakeService) UpdateDefaultDestination(
 	_ context.Context,
 	user store.User,
@@ -58,6 +83,19 @@ func (f *fakeService) UpdateDefaultDestination(
 	f.gotDestination = destination
 
 	return f.updatedUser, f.err
+}
+
+func decodeBodyList(t *testing.T, recorder *httptest.ResponseRecorder) []map[string]any {
+	t.Helper()
+
+	var body []map[string]any
+
+	err := json.Unmarshal(recorder.Body.Bytes(), &body)
+	if err != nil {
+		t.Fatalf("decode body %q: %v", recorder.Body.String(), err)
+	}
+
+	return body
 }
 
 func decodeBody(t *testing.T, recorder *httptest.ResponseRecorder) map[string]any {
