@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/mahyarmirrashed/purelymask/internal/api"
 	"github.com/mahyarmirrashed/purelymask/internal/auth"
@@ -21,7 +22,22 @@ const (
 	otherDestination   = "other@example.org"
 )
 
-var aliceUser = store.User{ID: 1, Role: store.RoleUser, DefaultDestination: exampleDestination}
+var (
+	aliceUser = store.User{ID: 1, Role: store.RoleUser, DefaultDestination: exampleDestination}
+)
+
+var exampleAliasBody = map[string]any{
+	"id":          float64(7),
+	"address":     "x7k2q9m4@example.com",
+	"domain":      "example.com",
+	"localPart":   "x7k2q9m4",
+	"destination": exampleDestination,
+	"site":        "github.com",
+	"note":        "for newsletters",
+	"state":       "enabled",
+	"createdAt":   "2000-01-01T00:00:00Z",
+	"updatedAt":   "2000-01-02T00:00:00Z",
+}
 
 type fakeAuthenticator struct {
 	users map[string]store.User
@@ -29,13 +45,18 @@ type fakeAuthenticator struct {
 }
 
 type fakeService struct {
-	updatedUser    store.User
-	domains        []service.Domain
-	err            error
+	updatedUser store.User
+	domains     []service.Domain
+	alias       store.Alias
+	aliases     []store.Alias
+	err         error
+
 	calls          int
 	gotUser        store.User
 	gotDestination string
 	gotDomain      string
+	gotParams      service.CreateParams
+	gotFilter      store.AliasFilter
 }
 
 func (f *fakeAuthenticator) Authenticate(_ context.Context, accessToken string) (store.User, error) {
@@ -57,6 +78,30 @@ func (f *fakeService) ApproveDomain(_ context.Context, user store.User, domain s
 	f.gotDomain = domain
 
 	return f.err
+}
+
+func (f *fakeService) CreateAlias(
+	_ context.Context,
+	user store.User,
+	params service.CreateParams,
+) (store.Alias, error) {
+	f.calls++
+	f.gotUser = user
+	f.gotParams = params
+
+	return f.alias, f.err
+}
+
+func (f *fakeService) ListAliases(
+	_ context.Context,
+	user store.User,
+	filter store.AliasFilter,
+) ([]store.Alias, error) {
+	f.calls++
+	f.gotUser = user
+	f.gotFilter = filter
+
+	return f.aliases, f.err
 }
 
 func (f *fakeService) ListDomains(context.Context) ([]service.Domain, error) {
@@ -109,6 +154,24 @@ func decodeBody(t *testing.T, recorder *httptest.ResponseRecorder) map[string]an
 	}
 
 	return body
+}
+
+func exampleAlias() store.Alias {
+	ruleID := int64(5)
+
+	return store.Alias{
+		ID:            7,
+		OwnerID:       aliceUser.ID,
+		Domain:        "example.com",
+		LocalPart:     "x7k2q9m4",
+		Destination:   exampleDestination,
+		Site:          "github.com",
+		Note:          "for newsletters",
+		State:         store.StateEnabled,
+		RoutingRuleID: &ruleID,
+		CreatedAt:     time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC),
+		UpdatedAt:     time.Date(2000, 1, 2, 0, 0, 0, 0, time.UTC),
+	}
 }
 
 func newRouter(authenticator api.Authenticator, service api.Service) http.Handler {

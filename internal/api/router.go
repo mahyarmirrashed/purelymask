@@ -19,6 +19,8 @@ type Authenticator interface {
 
 type Service interface {
 	ApproveDomain(ctx context.Context, user store.User, domain string) error
+	CreateAlias(ctx context.Context, user store.User, params service.CreateParams) (store.Alias, error)
+	ListAliases(ctx context.Context, user store.User, filter store.AliasFilter) ([]store.Alias, error)
 	ListDomains(ctx context.Context) ([]service.Domain, error)
 	UnapproveDomain(ctx context.Context, user store.User, domain string) error
 	UpdateDefaultDestination(ctx context.Context, user store.User, destination string) (store.User, error)
@@ -38,6 +40,9 @@ func NewRouter(authenticator Authenticator, service Service, logger *slog.Logger
 
 	router.Route("/v1", func(v1 chi.Router) {
 		v1.Use(s.authenticate)
+
+		v1.Get("/aliases", s.handleListAliases)
+		v1.Post("/aliases", s.handleCreateAlias)
 
 		v1.Get("/domains", s.handleListDomains)
 		v1.Put("/domains/{name}", s.handleApproveDomain)
