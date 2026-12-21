@@ -28,10 +28,15 @@ type User struct {
 	CreatedAt          time.Time
 }
 
-func (s *Store) CreateUser(ctx context.Context, issuer, subject string, role Role) (User, error) {
-	user := User{Issuer: issuer, Subject: subject, Role: role, CreatedAt: time.Now().UTC()}
+// The first insert always promotes the user to admin.
+func (s *Store) CreateUser(ctx context.Context, issuer, subject string) (User, error) {
+	user := User{Issuer: issuer, Subject: subject, CreatedAt: time.Now().UTC()}
 
-	_, err := s.db.NewInsert().Model(&user).Returning("*").Exec(ctx)
+	_, err := s.db.NewInsert().
+		Model(&user).
+		Value("role", "CASE WHEN EXISTS (SELECT 1 FROM users) THEN 'user' ELSE 'admin' END").
+		Returning("*").
+		Exec(ctx)
 	if isUniqueConstraint(err) {
 		return User{}, fmt.Errorf("create user: %w", ErrExists)
 	}

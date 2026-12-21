@@ -317,10 +317,10 @@ func listTestAliases(t *testing.T, env *testEnv, user store.User) []store.Alias 
 	return aliases
 }
 
-func mustCreateUser(t *testing.T, env *testEnv, subject string, role store.Role, defaultDestination string) store.User {
+func mustCreateUser(t *testing.T, env *testEnv, subject, defaultDestination string) store.User {
 	t.Helper()
 
-	user, err := env.store.CreateUser(t.Context(), "https://id.example.com", subject, role)
+	user, err := env.store.CreateUser(t.Context(), "https://id.example.com", subject)
 	if err != nil {
 		t.Fatalf("create user: %v", err)
 	}
@@ -337,7 +337,7 @@ func mustCreateUser(t *testing.T, env *testEnv, subject string, role store.Role,
 	return user
 }
 
-// newTestEnv has one approved domain, an admin, and two users with a default destination
+// newTestEnv has one approved domain, an admin (the first user created), and two users with a default destination
 func newTestEnv(t *testing.T) *testEnv {
 	t.Helper()
 
@@ -366,9 +366,9 @@ func newTestEnv(t *testing.T) *testEnv {
 		},
 	}
 	env.service = env.newService(seededRNG())
-	env.admin = mustCreateUser(t, env, "admin", store.RoleAdmin, exampleDestination)
-	env.alice = mustCreateUser(t, env, "alice", store.RoleUser, exampleDestination)
-	env.bob = mustCreateUser(t, env, "bob", store.RoleUser, exampleDestination)
+	env.admin = mustCreateUser(t, env, "admin", exampleDestination)
+	env.alice = mustCreateUser(t, env, "alice", exampleDestination)
+	env.bob = mustCreateUser(t, env, "bob", exampleDestination)
 
 	return env
 }

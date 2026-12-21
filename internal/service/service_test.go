@@ -73,7 +73,7 @@ func TestCreateAliasWithDestinationIgnoresDefaultDestination(t *testing.T) {
 
 func TestCreateAliasRejectsNoDestinationAndNoDefault(t *testing.T) {
 	env := newTestEnv(t)
-	noDefault := mustCreateUser(t, env, "carol", store.RoleUser, "")
+	noDefault := mustCreateUser(t, env, "carol", "")
 
 	_, err := env.service.CreateAlias(t.Context(), noDefault, service.CreateParams{})
 	if !errors.Is(err, service.ErrInvalid) {

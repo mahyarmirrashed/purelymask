@@ -9,10 +9,10 @@ import (
 	"github.com/mahyarmirrashed/purelymask/internal/store"
 )
 
-func TestCreateUser(t *testing.T) {
+func TestCreateUserMakesFirstUserAdmin(t *testing.T) {
 	testStore := newTestStore(t)
 
-	got, err := testStore.CreateUser(t.Context(), exampleIssuer, exampleName, store.RoleAdmin)
+	got, err := testStore.CreateUser(t.Context(), exampleIssuer, exampleName)
 	if err != nil {
 		t.Fatalf("create user: %v", err)
 	}
@@ -26,6 +26,17 @@ func TestCreateUser(t *testing.T) {
 	}
 	if got != want {
 		t.Errorf("got %+v, want %+v", got, want)
+	}
+}
+
+func TestCreateUserMakesLaterUsersUsers(t *testing.T) {
+	testStore := newTestStore(t)
+	createTestUser(t, testStore, exampleName)
+
+	got := createTestUser(t, testStore, "bob")
+
+	if got.Role != store.RoleUser {
+		t.Errorf("role = %q, want %q", got.Role, store.RoleUser)
 	}
 }
 
@@ -45,18 +56,9 @@ func TestCreateUserRejectsSameIssuerAndSubject(t *testing.T) {
 	testStore := newTestStore(t)
 	createTestUser(t, testStore, exampleName)
 
-	_, err := testStore.CreateUser(t.Context(), exampleIssuer, exampleName, store.RoleUser)
+	_, err := testStore.CreateUser(t.Context(), exampleIssuer, exampleName)
 	if !errors.Is(err, store.ErrExists) {
 		t.Errorf("error = %v, want ErrExists", err)
-	}
-}
-
-func TestCreateUserRejectsUnknownRole(t *testing.T) {
-	testStore := newTestStore(t)
-
-	_, err := testStore.CreateUser(t.Context(), exampleIssuer, exampleName, store.Role("root"))
-	if err == nil {
-		t.Error("want an error, got nil")
 	}
 }
 
@@ -191,7 +193,7 @@ func createTestUser(t *testing.T, testStore *store.Store, name string) store.Use
 func createTestUserFromIssuer(t *testing.T, testStore *store.Store, issuer, name string) store.User {
 	t.Helper()
 
-	user, err := testStore.CreateUser(t.Context(), issuer, name, store.RoleUser)
+	user, err := testStore.CreateUser(t.Context(), issuer, name)
 	if err != nil {
 		t.Fatalf("create user %s at %s: %v", name, issuer, err)
 	}
