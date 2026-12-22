@@ -122,6 +122,10 @@ func (c *client) do(ctx context.Context, method, path string, requestBody, resul
 		return fmt.Errorf("%s (status %d)", message, response.StatusCode)
 	}
 
+	if result == nil {
+		return nil
+	}
+
 	err = json.NewDecoder(response.Body).Decode(result)
 	if err != nil {
 		return fmt.Errorf("parse response: %w", err)
