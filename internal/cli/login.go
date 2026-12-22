@@ -31,6 +31,50 @@ type callbackResult struct {
 	err  error
 }
 
+func browserToken(
+	ctx context.Context,
+	cmd *cli.Command,
+	options Options,
+	oauthConfig oauth2.Config,
+	audience oauth2.AuthCodeOption,
+) (*oauth2.Token, error) {
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		return nil, fmt.Errorf("listen for the redirect: %w", err)
+	}
+
+	oauthConfig.RedirectURL = "http://" + listener.Addr().String() + callbackPath
+
+	verifier := oauth2.GenerateVerifier()
+	state := oauth2.GenerateVerifier()
+	authorizeURL := oauthConfig.AuthCodeURL(state, oauth2.S256ChallengeOption(verifier), audience)
+
+	code, err := receiveCode(ctx, listener, state, func() error {
+		_, _ = fmt.Fprintf(cmd.Root().ErrWriter, "open this url to log in:\n%s\n", authorizeURL)
+
+		if options.OpenBrowser == nil {
+			return nil
+		}
+
+		err := options.OpenBrowser(authorizeURL)
+		if err != nil {
+			return fmt.Errorf("open browser: %w", err)
+		}
+
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	token, err := oauthConfig.Exchange(ctx, code, oauth2.VerifierOption(verifier), audience)
+	if err != nil {
+		return nil, fmt.Errorf("exchange code for token: %w", err)
+	}
+
+	return token, nil
+}
+
 func fetchOIDCSettings(ctx context.Context, server string) (oidcSettings, error) {
 	settingsURL, err := url.JoinPath(server, "v1", "oidc")
 	if err != nil {
@@ -78,48 +122,28 @@ func login(ctx context.Context, cmd *cli.Command, options Options) error {
 		return fmt.Errorf("discover identity provider: %w", err)
 	}
 
-	listener, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		return fmt.Errorf("listen for the redirect: %w", err)
-	}
-
 	// A public client has no secret, so send the client id in the request body
 	endpoint := provider.Endpoint()
 	endpoint.AuthStyle = oauth2.AuthStyleInParams
 
 	oauthConfig := oauth2.Config{
-		ClientID:    settings.ClientID,
-		Endpoint:    endpoint,
-		RedirectURL: "http://" + listener.Addr().String() + callbackPath,
-		Scopes:      []string{oidc.ScopeOpenID},
+		ClientID: settings.ClientID,
+		Endpoint: endpoint,
+		Scopes:   []string{oidc.ScopeOpenID},
 	}
 
-	verifier := oauth2.GenerateVerifier()
-	state := oauth2.GenerateVerifier()
 	audience := oauth2.SetAuthURLParam("resource", settings.Audience)
-	authorizeURL := oauthConfig.AuthCodeURL(state, oauth2.S256ChallengeOption(verifier), audience)
 
-	code, err := receiveCode(ctx, listener, state, func() error {
-		_, _ = fmt.Fprintf(cmd.Root().ErrWriter, "open this url to log in:\n%s\n", authorizeURL)
+	var token *oauth2.Token
 
-		if options.OpenBrowser == nil {
-			return nil
-		}
+	if cmd.Bool("device") {
+		token, err = deviceToken(ctx, cmd, oauthConfig, audience)
+	} else {
+		token, err = browserToken(ctx, cmd, options, oauthConfig, audience)
+	}
 
-		err := options.OpenBrowser(authorizeURL)
-		if err != nil {
-			return fmt.Errorf("open browser: %w", err)
-		}
-
-		return nil
-	})
 	if err != nil {
 		return err
-	}
-
-	token, err := oauthConfig.Exchange(ctx, code, oauth2.VerifierOption(verifier), audience)
-	if err != nil {
-		return fmt.Errorf("exchange code for token: %w", err)
 	}
 
 	return SaveConfig(options.ConfigPath, Config{

@@ -110,6 +110,7 @@ func New(options Options) *cli.Command {
 				Name: "login",
 				Flags: []cli.Flag{
 					&cli.StringFlag{Name: "server", Usage: "purelymaskd server url", Required: true},
+					&cli.BoolFlag{Name: "device", Usage: "log in with a code on another device"},
 				},
 				Action: func(ctx context.Context, cmd *cli.Command) error {
 					return login(ctx, cmd, options)

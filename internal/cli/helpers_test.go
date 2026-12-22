@@ -26,6 +26,8 @@ const (
 	exampleClientID     = "example-client-id"
 	exampleAudience     = "https://purelymask.example.com"
 	exampleCode         = "example-code"
+	exampleDeviceCode   = "example-device-code"
+	exampleUserCode     = "ABCD-1234"
 	exampleAccessToken  = "example-access-token"
 	exampleRefreshToken = "example-refresh-token"
 
@@ -193,10 +195,11 @@ func newFakeIdentityProvider(t *testing.T, refusal string) *httptest.Server {
 		baseURL := "http://" + r.Host
 
 		writeJSON(w, map[string]string{
-			"issuer":                 baseURL,
-			"authorization_endpoint": baseURL + "/authorize",
-			"token_endpoint":         baseURL + "/token",
-			"jwks_uri":               baseURL + "/jwks",
+			"issuer":                        baseURL,
+			"authorization_endpoint":        baseURL + "/authorize",
+			"token_endpoint":                baseURL + "/token",
+			"device_authorization_endpoint": baseURL + "/device",
+			"jwks_uri":                      baseURL + "/jwks",
 		})
 	})
 
@@ -232,8 +235,54 @@ func newFakeIdentityProvider(t *testing.T, refusal string) *httptest.Server {
 		http.Redirect(w, r, redirect.String(), http.StatusFound)
 	})
 
+	mux.HandleFunc("/device", func(w http.ResponseWriter, r *http.Request) {
+		err := r.ParseForm()
+
+		isValid := err == nil &&
+			r.Method == http.MethodPost &&
+			r.PostForm.Get("client_id") == exampleClientID &&
+			r.PostForm.Get("scope") == "openid" &&
+			r.PostForm.Get("resource") == exampleAudience
+
+		if !isValid {
+			http.Error(w, `{"error":"invalid_request"}`, http.StatusBadRequest)
+			return
+		}
+
+		baseURL := "http://" + r.Host
+
+		writeJSON(w, map[string]any{
+			"device_code":               exampleDeviceCode,
+			"user_code":                 exampleUserCode,
+			"verification_uri":          baseURL + "/activate",
+			"verification_uri_complete": baseURL + "/activate?code=" + exampleUserCode,
+			"expires_in":                600,
+			"interval":                  1,
+		})
+	})
+
 	mux.HandleFunc("/token", func(w http.ResponseWriter, r *http.Request) {
 		err := r.ParseForm()
+
+		if err == nil && r.PostForm.Get("grant_type") == "urn:ietf:params:oauth:grant-type:device_code" {
+			isValid := r.PostForm.Get("client_id") == exampleClientID &&
+				r.PostForm.Get("device_code") == exampleDeviceCode &&
+				refusal == ""
+
+			if !isValid {
+				http.Error(w, `{"error":"access_denied"}`, http.StatusBadRequest)
+				return
+			}
+
+			writeJSON(w, map[string]any{
+				"access_token":  exampleAccessToken,
+				"token_type":    "Bearer",
+				"refresh_token": exampleRefreshToken,
+				"expires_in":    3600,
+			})
+
+			return
+		}
 
 		if err == nil && r.PostForm.Get("grant_type") == "refresh_token" {
 			isValid := r.PostForm.Get("client_id") == exampleClientID &&
