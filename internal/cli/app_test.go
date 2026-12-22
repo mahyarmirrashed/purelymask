@@ -47,7 +47,9 @@ func TestLogoutCreatesNoFileWhenNobodyIsLoggedIn(t *testing.T) {
 func runTestCommand(t *testing.T, configPath string, arguments ...string) {
 	t.Helper()
 
-	err := cli.New(configPath).Run(context.Background(), append([]string{"purelymask"}, arguments...))
+	app := cli.New(cli.Options{ConfigPath: configPath})
+
+	err := app.Run(context.Background(), append([]string{"purelymask"}, arguments...))
 	if err != nil {
 		t.Fatalf("run %v: %v", arguments, err)
 	}

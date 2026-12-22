@@ -22,5 +22,5 @@ func run() error {
 		return err
 	}
 
-	return cli.New(configPath).Run(context.Background(), os.Args)
+	return cli.New(cli.Options{ConfigPath: configPath, OpenBrowser: cli.OpenBrowser}).Run(context.Background(), os.Args)
 }
