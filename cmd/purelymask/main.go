@@ -5,21 +5,22 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/urfave/cli/v3"
-
-	"github.com/mahyarmirrashed/purelymask/internal/version"
+	"github.com/mahyarmirrashed/purelymask/internal/cli"
 )
 
 func main() {
-	app := &cli.Command{
-		Name:    "purelymask",
-		Usage:   "create disposable email masks on your own domains",
-		Version: version.Version,
-	}
-
-	err := app.Run(context.Background(), os.Args)
+	err := run()
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "purelymask:", err)
 		os.Exit(1)
 	}
+}
+
+func run() error {
+	configPath, err := cli.ConfigPath()
+	if err != nil {
+		return err
+	}
+
+	return cli.New(configPath).Run(context.Background(), os.Args)
 }
