@@ -20,6 +20,12 @@ func New(options Options) *cli.Command {
 		Version: version.Version,
 		Commands: []*cli.Command{
 			{
+				Name: "list",
+				Action: func(ctx context.Context, cmd *cli.Command) error {
+					return list(ctx, cmd, options)
+				},
+			},
+			{
 				Name: "login",
 				Flags: []cli.Flag{
 					&cli.StringFlag{Name: "server", Usage: "purelymaskd server url", Required: true},

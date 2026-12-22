@@ -1,0 +1,106 @@
+package cli_test
+
+import (
+	"errors"
+	"net/http"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/mahyarmirrashed/purelymask/internal/cli"
+)
+
+func TestListPrintsOneLinePerAlias(t *testing.T) {
+	aliases := []map[string]any{
+		{"id": 7, "address": "x7k2q9m4@example.com", "state": "enabled", "site": "github.com", "note": "newsletters"},
+		{"id": 8, "address": "quietotter4k@example.org", "state": "disabled", "site": "", "note": ""},
+	}
+	apiServer := newFakeAPIServer(t, exampleAccessToken)
+	apiServer.respond("GET /v1/aliases", http.StatusOK, aliases)
+	path := createConfigFile(t, apiServer.URL, "", exampleToken())
+
+	output := mustRunCommand(t, cli.Options{ConfigPath: path}, "list")
+
+	want := "7\tx7k2q9m4@example.com\tenabled\tgithub.com\tnewsletters\n" +
+		"8\tquietotter4k@example.org\tdisabled\t\t\n"
+	if output.stdout != want {
+		t.Errorf("output = %q, want %q", output.stdout, want)
+	}
+}
+
+func TestListPrintsNothingWhenThereAreNoAliases(t *testing.T) {
+	apiServer := newFakeAPIServer(t, exampleAccessToken)
+	apiServer.respond("GET /v1/aliases", http.StatusOK, []map[string]any{})
+	path := createConfigFile(t, apiServer.URL, "", exampleToken())
+
+	output := mustRunCommand(t, cli.Options{ConfigPath: path}, "list")
+
+	if output.stdout != "" {
+		t.Errorf("output = %q, want nothing", output.stdout)
+	}
+}
+
+func TestListRequiresLoginWhenThereIsNoConfig(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.json")
+
+	_, err := runCommand(cli.Options{ConfigPath: path}, "list")
+	if !errors.Is(err, cli.ErrLoginRequired) {
+		t.Errorf("error = %v, want %v", err, cli.ErrLoginRequired)
+	}
+}
+
+func TestListRequiresLoginAfterLogout(t *testing.T) {
+	path := createConfigFile(t, "http://unused.example.com", "", nil)
+
+	_, err := runCommand(cli.Options{ConfigPath: path}, "list")
+	if !errors.Is(err, cli.ErrLoginRequired) {
+		t.Errorf("error = %v, want %v", err, cli.ErrLoginRequired)
+	}
+}
+
+func TestListReportsTheMessageOfAServerError(t *testing.T) {
+	apiServer := newFakeAPIServer(t, exampleAccessToken)
+	apiServer.respond("GET /v1/aliases", http.StatusInternalServerError, map[string]string{"error": "internal error"})
+	path := createConfigFile(t, apiServer.URL, "", exampleToken())
+
+	_, err := runCommand(cli.Options{ConfigPath: path}, "list")
+	if err == nil || !strings.Contains(err.Error(), "internal error") {
+		t.Errorf("error = %v, want one that holds the server's message", err)
+	}
+}
+
+func TestListRefreshesAnExpiredAccessTokenAndSavesTheNewTokens(t *testing.T) {
+	identityProvider := newFakeIdentityProvider(t, "")
+	apiServer := newFakeAPIServer(t, refreshedAccessToken)
+	apiServer.respond("GET /v1/aliases", http.StatusOK, []map[string]any{})
+	path := createConfigFile(t, apiServer.URL, identityProvider.URL+"/token", exampleExpiredToken())
+
+	mustRunCommand(t, cli.Options{ConfigPath: path}, "list")
+
+	got, err := cli.LoadConfig(path)
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+
+	if got.Token == nil {
+		t.Fatal("token = nil, want the refreshed one")
+	}
+
+	if got.Token.AccessToken != refreshedAccessToken || got.Token.RefreshToken != refreshedRefreshToken {
+		t.Errorf("token = %+v, want the refreshed access and refresh tokens", got.Token)
+	}
+}
+
+func TestListRequiresLoginWhenTheProviderRefusesTheRefreshToken(t *testing.T) {
+	identityProvider := newFakeIdentityProvider(t, "")
+	apiServer := newFakeAPIServer(t, refreshedAccessToken)
+	apiServer.respond("GET /v1/aliases", http.StatusOK, []map[string]any{})
+	token := exampleExpiredToken()
+	token.RefreshToken = "revoked-refresh-token"
+	path := createConfigFile(t, apiServer.URL, identityProvider.URL+"/token", token)
+
+	_, err := runCommand(cli.Options{ConfigPath: path}, "list")
+	if !errors.Is(err, cli.ErrLoginRequired) {
+		t.Errorf("error = %v, want %v", err, cli.ErrLoginRequired)
+	}
+}
