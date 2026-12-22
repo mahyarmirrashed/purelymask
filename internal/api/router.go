@@ -24,7 +24,7 @@ type Service interface {
 	DisableAlias(ctx context.Context, user store.User, aliasID int64) (store.Alias, error)
 	EnableAlias(ctx context.Context, user store.User, aliasID int64) (store.Alias, error)
 	ListAliases(ctx context.Context, user store.User, filter store.AliasFilter) ([]store.Alias, error)
-	ListDomains(ctx context.Context) ([]service.Domain, error)
+	ListDomains(ctx context.Context) ([]string, error)
 	Reconcile(ctx context.Context) ([]store.Alias, error)
 	UnapproveDomain(ctx context.Context, user store.User, domain string) error
 	UpdateAliasNote(ctx context.Context, user store.User, aliasID int64, note string) (store.Alias, error)

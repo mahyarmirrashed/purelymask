@@ -54,7 +54,7 @@ type fakeAuthenticator struct {
 
 type fakeService struct {
 	updatedUser store.User
-	domains     []service.Domain
+	domains     []string
 	alias       store.Alias
 	aliases     []store.Alias
 	err         error
@@ -138,7 +138,7 @@ func (f *fakeService) ListAliases(
 	return f.aliases, f.err
 }
 
-func (f *fakeService) ListDomains(context.Context) ([]service.Domain, error) {
+func (f *fakeService) ListDomains(context.Context) ([]string, error) {
 	f.calls++
 
 	return f.domains, f.err

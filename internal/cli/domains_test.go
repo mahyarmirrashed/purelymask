@@ -20,8 +20,8 @@ func TestDomainsPrintsOneNamePerLine(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			apiServer := newFakeAPIServer(t, exampleAccessToken)
 			apiServer.respond("GET /v1/domains", http.StatusOK, []map[string]any{
-				{"name": "example.com", "symbolicSubaddressing": true},
-				{"name": "example.org", "symbolicSubaddressing": false},
+				{"name": "example.com"},
+				{"name": "example.org"},
 			})
 			path := createConfigFile(t, apiServer.URL, "", exampleToken())
 

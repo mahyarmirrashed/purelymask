@@ -10,8 +10,7 @@ import (
 )
 
 type domainResponse struct {
-	Name                  string `json:"name"`
-	SymbolicSubaddressing bool   `json:"symbolicSubaddressing"`
+	Name string `json:"name"`
 }
 
 func (s *server) handleApproveDomain(w http.ResponseWriter, r *http.Request) {
@@ -39,9 +38,8 @@ func (s *server) handleListDomains(w http.ResponseWriter, r *http.Request) {
 
 	responses := make([]domainResponse, 0, len(domains))
 
-	for _, domain := range domains {
-		response := domainResponse{Name: domain.Name, SymbolicSubaddressing: domain.SymbolicSubaddressing}
-		responses = append(responses, response)
+	for _, name := range domains {
+		responses = append(responses, domainResponse{Name: name})
 	}
 
 	writeJSON(w, http.StatusOK, responses)

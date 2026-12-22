@@ -10,9 +10,8 @@ import (
 	"github.com/mahyarmirrashed/purelymask/internal/store"
 )
 
-func TestListDomainsReportsSymbolicSubaddressingFromPurelymail(t *testing.T) {
+func TestListDomainsReturnsTheApprovedDomainsInOrder(t *testing.T) {
 	env := newTestEnv(t)
-	env.purelymail.domains[0].SymbolicSubaddressing = true
 	approveTestDomain(t, env, anotherDomain)
 
 	got, err := env.service.ListDomains(t.Context())
@@ -20,52 +19,23 @@ func TestListDomainsReportsSymbolicSubaddressingFromPurelymail(t *testing.T) {
 		t.Fatalf("list domains: %v", err)
 	}
 
-	want := []service.Domain{
-		{Name: anotherDomain, SymbolicSubaddressing: false},
-		{Name: exampleDomain, SymbolicSubaddressing: true},
-	}
+	want := []string{anotherDomain, exampleDomain}
 	if !slices.Equal(got, want) {
-		t.Errorf("domains = %+v, want %+v", got, want)
+		t.Errorf("domains = %v, want %v", got, want)
 	}
 }
 
-func TestListDomainsMatchesPurelymailNamesIgnoringCase(t *testing.T) {
-	env := newTestEnv(t)
-	env.purelymail.domains = []purelymail.Domain{{Name: "EXAMPLE.com", SymbolicSubaddressing: true}}
-
-	got, err := env.service.ListDomains(t.Context())
-	if err != nil {
-		t.Fatalf("list domains: %v", err)
-	}
-
-	want := []service.Domain{{Name: exampleDomain, SymbolicSubaddressing: true}}
-	if !slices.Equal(got, want) {
-		t.Errorf("domains = %+v, want %+v", got, want)
-	}
-}
-
-func TestListDomainsReportsFalseForADomainPurelymailNoLongerLists(t *testing.T) {
-	env := newTestEnv(t)
-	env.purelymail.domains = nil
-
-	got, err := env.service.ListDomains(t.Context())
-	if err != nil {
-		t.Fatalf("list domains: %v", err)
-	}
-
-	want := []service.Domain{{Name: exampleDomain, SymbolicSubaddressing: false}}
-	if !slices.Equal(got, want) {
-		t.Errorf("domains = %+v, want %+v", got, want)
-	}
-}
-
-func TestListDomainsWhenListingPurelymailDomainsFails(t *testing.T) {
+func TestListDomainsDoesNotNeedPurelymail(t *testing.T) {
 	env := newTestEnv(t)
 	env.purelymail.fail(opListDomains)
 
-	_, err := env.service.ListDomains(t.Context())
-	if !errors.Is(err, errFake) {
-		t.Errorf("error = %v, want the fake failure", err)
+	got, err := env.service.ListDomains(t.Context())
+	if err != nil {
+		t.Fatalf("list domains: %v", err)
+	}
+
+	if !slices.Equal(got, []string{exampleDomain}) {
+		t.Errorf("domains = %v, want %v", got, []string{exampleDomain})
 	}
 }
 

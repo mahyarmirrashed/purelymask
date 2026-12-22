@@ -11,10 +11,7 @@ import (
 )
 
 func TestListDomains(t *testing.T) {
-	fake := &fakeService{domains: []service.Domain{
-		{Name: "example.com", SymbolicSubaddressing: true},
-		{Name: "another.example", SymbolicSubaddressing: false},
-	}}
+	fake := &fakeService{domains: []string{"example.com", "another.example"}}
 	handler := newRouterWithAlice(fake)
 
 	recorder := serve(handler, http.MethodGet, "/v1/domains", aliceAuthorization, "")
@@ -24,8 +21,8 @@ func TestListDomains(t *testing.T) {
 	}
 
 	want := []map[string]any{
-		{"name": "example.com", "symbolicSubaddressing": true},
-		{"name": "another.example", "symbolicSubaddressing": false},
+		{"name": "example.com"},
+		{"name": "another.example"},
 	}
 	if got := decodeBodyList(t, recorder); !reflect.DeepEqual(got, want) {
 		t.Errorf("body = %v, want %v", got, want)
