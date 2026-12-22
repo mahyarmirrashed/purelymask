@@ -32,6 +32,9 @@ go.work.sum
 # SQLite database, with its -wal and -shm files
 *.db*
 
+# Sealed secrets made for our own cluster
+sealedsecret.yaml
+
 # Editor/IDE
 # .idea/
 # .vscode/
