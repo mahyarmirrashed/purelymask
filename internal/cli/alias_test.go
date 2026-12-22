@@ -14,9 +14,9 @@ func TestAliasCommandsSendTheirRequestAndPrintNothing(t *testing.T) {
 		route     string
 		status    int
 	}{
-		{"enable", []string{"enable", "7"}, "POST /v1/aliases/7/enable", http.StatusOK},
-		{"disable", []string{"disable", "7"}, "POST /v1/aliases/7/disable", http.StatusOK},
-		{"delete", []string{"delete", "7"}, "DELETE /v1/aliases/7", http.StatusNoContent},
+		{"enable", []string{"aliases", "enable", "7"}, "POST /v1/aliases/7/enable", http.StatusOK},
+		{"disable", []string{"aliases", "disable", "7"}, "POST /v1/aliases/7/disable", http.StatusOK},
+		{"delete", []string{"aliases", "delete", "7"}, "DELETE /v1/aliases/7", http.StatusNoContent},
 	}
 
 	for _, tt := range tests {
@@ -39,9 +39,9 @@ func TestAliasCommandsRejectABadIdBeforeCallingTheServer(t *testing.T) {
 		name      string
 		arguments []string
 	}{
-		{"enable without an id", []string{"enable"}},
-		{"disable with a word", []string{"disable", "abc"}},
-		{"delete without an id", []string{"delete"}},
+		{"enable without an id", []string{"aliases", "enable"}},
+		{"disable with a word", []string{"aliases", "disable", "abc"}},
+		{"delete without an id", []string{"aliases", "delete"}},
 	}
 
 	for _, tt := range tests {

@@ -21,17 +21,61 @@ func New(options Options) *cli.Command {
 		Version: version.Version,
 		Commands: []*cli.Command{
 			{
-				Name:      "delete",
-				Arguments: []cli.Argument{&cli.Int64Arg{Name: "id", Required: true}},
-				Action: func(ctx context.Context, cmd *cli.Command) error {
-					return changeAlias(ctx, cmd, options, http.MethodDelete, "")
+				Name: "aliases",
+				Commands: []*cli.Command{
+					{
+						Name:      "delete",
+						Arguments: []cli.Argument{&cli.Int64Arg{Name: "id", Required: true}},
+						Action: func(ctx context.Context, cmd *cli.Command) error {
+							return changeAlias(ctx, cmd, options, http.MethodDelete, "")
+						},
+					},
+					{
+						Name:      "disable",
+						Arguments: []cli.Argument{&cli.Int64Arg{Name: "id", Required: true}},
+						Action: func(ctx context.Context, cmd *cli.Command) error {
+							return changeAlias(ctx, cmd, options, http.MethodPost, "/disable")
+						},
+					},
+					{
+						Name:      "enable",
+						Arguments: []cli.Argument{&cli.Int64Arg{Name: "id", Required: true}},
+						Action: func(ctx context.Context, cmd *cli.Command) error {
+							return changeAlias(ctx, cmd, options, http.MethodPost, "/enable")
+						},
+					},
+					{
+						Name: "list",
+						Action: func(ctx context.Context, cmd *cli.Command) error {
+							return list(ctx, cmd, options)
+						},
+					},
+					{
+						Name: "new",
+						Flags: []cli.Flag{
+							&cli.StringFlag{Name: "domain", Usage: "domain of the address"},
+							&cli.StringFlag{Name: "site", Usage: "site the address is for"},
+							&cli.StringFlag{Name: "destination", Usage: "mailbox the address forwards to"},
+							&cli.StringFlag{Name: "mode", Usage: "random, words or site"},
+							&cli.StringFlag{Name: "note", Usage: "note about the address"},
+						},
+						Action: func(ctx context.Context, cmd *cli.Command) error {
+							return createAlias(ctx, cmd, options)
+						},
+					},
+					{
+						Name:      "update",
+						Arguments: []cli.Argument{&cli.Int64Arg{Name: "id", Required: true}},
+						Flags: []cli.Flag{
+							&cli.StringFlag{Name: "note", Usage: "note about the address", Required: true},
+						},
+						Action: func(ctx context.Context, cmd *cli.Command) error {
+							return updateAlias(ctx, cmd, options)
+						},
+					},
 				},
-			},
-			{
-				Name:      "disable",
-				Arguments: []cli.Argument{&cli.Int64Arg{Name: "id", Required: true}},
 				Action: func(ctx context.Context, cmd *cli.Command) error {
-					return changeAlias(ctx, cmd, options, http.MethodPost, "/disable")
+					return list(ctx, cmd, options)
 				},
 			},
 			{
@@ -60,19 +104,6 @@ func New(options Options) *cli.Command {
 				},
 				Action: func(ctx context.Context, cmd *cli.Command) error {
 					return listDomains(ctx, cmd, options)
-				},
-			},
-			{
-				Name:      "enable",
-				Arguments: []cli.Argument{&cli.Int64Arg{Name: "id", Required: true}},
-				Action: func(ctx context.Context, cmd *cli.Command) error {
-					return changeAlias(ctx, cmd, options, http.MethodPost, "/enable")
-				},
-			},
-			{
-				Name: "list",
-				Action: func(ctx context.Context, cmd *cli.Command) error {
-					return list(ctx, cmd, options)
 				},
 			},
 			{
@@ -110,16 +141,6 @@ func New(options Options) *cli.Command {
 				},
 				Action: func(ctx context.Context, cmd *cli.Command) error {
 					return createAlias(ctx, cmd, options)
-				},
-			},
-			{
-				Name:      "update",
-				Arguments: []cli.Argument{&cli.Int64Arg{Name: "id", Required: true}},
-				Flags: []cli.Flag{
-					&cli.StringFlag{Name: "note", Usage: "note about the address", Required: true},
-				},
-				Action: func(ctx context.Context, cmd *cli.Command) error {
-					return updateAlias(ctx, cmd, options)
 				},
 			},
 		},

@@ -13,7 +13,7 @@ func TestUpdateSendsTheNote(t *testing.T) {
 	apiServer.respond("PATCH /v1/aliases/7", http.StatusOK, map[string]any{})
 	path := createConfigFile(t, apiServer.URL, "", exampleToken())
 
-	output := mustRunCommand(t, cli.Options{ConfigPath: path}, "update", "7", "--note", "for newsletters")
+	output := mustRunCommand(t, cli.Options{ConfigPath: path}, "aliases", "update", "7", "--note", "for newsletters")
 
 	got := apiServer.lastRequestJSON(t)
 	want := map[string]any{"note": "for newsletters"}
@@ -32,7 +32,7 @@ func TestUpdateSendsAnEmptyNoteToClearIt(t *testing.T) {
 	apiServer.respond("PATCH /v1/aliases/7", http.StatusOK, map[string]any{})
 	path := createConfigFile(t, apiServer.URL, "", exampleToken())
 
-	mustRunCommand(t, cli.Options{ConfigPath: path}, "update", "7", "--note", "")
+	mustRunCommand(t, cli.Options{ConfigPath: path}, "aliases", "update", "7", "--note", "")
 
 	got := apiServer.lastRequestJSON(t)
 	want := map[string]any{"note": ""}
@@ -46,7 +46,7 @@ func TestUpdateRejectsAMissingNoteBeforeCallingTheServer(t *testing.T) {
 	apiServer := newFakeAPIServer(t, exampleAccessToken)
 	path := createConfigFile(t, apiServer.URL, "", exampleToken())
 
-	_, err := runCommand(cli.Options{ConfigPath: path}, "update", "7")
+	_, err := runCommand(cli.Options{ConfigPath: path}, "aliases", "update", "7")
 	if err == nil {
 		t.Error("want an error, got nil")
 	}
