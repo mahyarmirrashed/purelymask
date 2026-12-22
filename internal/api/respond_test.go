@@ -18,6 +18,8 @@ func TestServiceErrorsMapToStatuses(t *testing.T) {
 		wantStatus int
 	}{
 		{"invalid", service.ErrInvalid, http.StatusBadRequest},
+		{"no destination", service.ErrNoDestination, http.StatusBadRequest},
+		{"no approved domain", service.ErrNoApprovedDomain, http.StatusBadRequest},
 		{"forbidden", service.ErrForbidden, http.StatusForbidden},
 		{"not found", store.ErrNotFound, http.StatusNotFound},
 		{"wrong state", service.ErrState, http.StatusConflict},
@@ -37,6 +39,24 @@ func TestServiceErrorsMapToStatuses(t *testing.T) {
 				t.Errorf("status = %d, want %d", recorder.Code, tt.wantStatus)
 			}
 		})
+	}
+}
+
+func TestInvalidInputErrorsHaveDistinctMessages(t *testing.T) {
+	seen := map[string]bool{}
+
+	for _, err := range []error{service.ErrInvalid, service.ErrNoDestination, service.ErrNoApprovedDomain} {
+		handler := newRouterWithAlice(&fakeService{err: err})
+
+		body := `{"defaultDestination":"` + otherDestination + `"}`
+		recorder := serve(handler, http.MethodPatch, "/v1/me", aliceAuthorization, body)
+
+		message, _ := decodeBody(t, recorder)["error"].(string)
+		if seen[message] {
+			t.Errorf("message %q for %v is already used by another error", message, err)
+		}
+
+		seen[message] = true
 	}
 }
 

@@ -36,6 +36,10 @@ func (s *server) writeInternalError(w http.ResponseWriter, r *http.Request, err 
 
 func (s *server) writeServiceError(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
+	case errors.Is(err, service.ErrNoDestination):
+		writeError(w, http.StatusBadRequest, "no destination: pass one or set a default")
+	case errors.Is(err, service.ErrNoApprovedDomain):
+		writeError(w, http.StatusBadRequest, "no approved domain")
 	case errors.Is(err, service.ErrInvalid):
 		writeError(w, http.StatusBadRequest, "invalid input")
 	case errors.Is(err, service.ErrForbidden):
