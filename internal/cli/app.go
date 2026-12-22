@@ -84,6 +84,16 @@ func New(options Options) *cli.Command {
 					return createAlias(ctx, cmd, options)
 				},
 			},
+			{
+				Name:      "update",
+				Arguments: []cli.Argument{&cli.Int64Arg{Name: "id", Required: true}},
+				Flags: []cli.Flag{
+					&cli.StringFlag{Name: "note", Usage: "note about the address", Required: true},
+				},
+				Action: func(ctx context.Context, cmd *cli.Command) error {
+					return updateAlias(ctx, cmd, options)
+				},
+			},
 		},
 	}
 }
