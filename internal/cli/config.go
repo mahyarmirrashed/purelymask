@@ -18,6 +18,7 @@ type Config struct {
 	Issuer   string        `json:"issuer"`
 	ClientID string        `json:"clientId"`
 	Audience string        `json:"audience"`
+	TokenURL string        `json:"tokenUrl"`
 	Token    *oauth2.Token `json:"token,omitempty"`
 }
 

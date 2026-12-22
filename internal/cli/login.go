@@ -127,6 +127,7 @@ func login(ctx context.Context, cmd *cli.Command, options Options) error {
 		Issuer:   settings.Issuer,
 		ClientID: settings.ClientID,
 		Audience: settings.Audience,
+		TokenURL: endpoint.TokenURL,
 		Token:    token,
 	})
 }

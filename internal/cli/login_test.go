@@ -63,6 +63,7 @@ func TestLoginStoresTheSettingsAndTheToken(t *testing.T) {
 		Issuer:   identityProvider.URL,
 		ClientID: exampleClientID,
 		Audience: exampleAudience,
+		TokenURL: identityProvider.URL + "/token",
 	}
 
 	if !reflect.DeepEqual(got, want) {
