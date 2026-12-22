@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"net/http"
 
 	"github.com/urfave/cli/v3"
 
@@ -19,6 +20,27 @@ func New(options Options) *cli.Command {
 		Usage:   "create disposable email masks",
 		Version: version.Version,
 		Commands: []*cli.Command{
+			{
+				Name:      "delete",
+				Arguments: []cli.Argument{&cli.Int64Arg{Name: "id", Required: true}},
+				Action: func(ctx context.Context, cmd *cli.Command) error {
+					return changeAlias(ctx, cmd, options, http.MethodDelete, "")
+				},
+			},
+			{
+				Name:      "disable",
+				Arguments: []cli.Argument{&cli.Int64Arg{Name: "id", Required: true}},
+				Action: func(ctx context.Context, cmd *cli.Command) error {
+					return changeAlias(ctx, cmd, options, http.MethodPost, "/disable")
+				},
+			},
+			{
+				Name:      "enable",
+				Arguments: []cli.Argument{&cli.Int64Arg{Name: "id", Required: true}},
+				Action: func(ctx context.Context, cmd *cli.Command) error {
+					return changeAlias(ctx, cmd, options, http.MethodPost, "/enable")
+				},
+			},
 			{
 				Name: "list",
 				Action: func(ctx context.Context, cmd *cli.Command) error {

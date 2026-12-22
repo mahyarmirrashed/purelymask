@@ -43,16 +43,21 @@ type fakeAPIServer struct {
 
 	mux *http.ServeMux
 
-	mutex       sync.Mutex
-	requestBody []byte
+	mutex        sync.Mutex
+	requestBody  []byte
+	requestTotal int
 }
 
 func newFakeAPIServer(t *testing.T, wantAccessToken string) *fakeAPIServer {
 	t.Helper()
 
-	mux := http.NewServeMux()
+	apiServer := &fakeAPIServer{mux: http.NewServeMux()}
 
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	apiServer.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		apiServer.mutex.Lock()
+		apiServer.requestTotal++
+		apiServer.mutex.Unlock()
+
 		isPublic := r.URL.Path == "/v1/oidc"
 		if !isPublic && r.Header.Get("Authorization") != "Bearer "+wantAccessToken {
 			w.WriteHeader(http.StatusUnauthorized)
@@ -61,11 +66,11 @@ func newFakeAPIServer(t *testing.T, wantAccessToken string) *fakeAPIServer {
 			return
 		}
 
-		mux.ServeHTTP(w, r)
+		apiServer.mux.ServeHTTP(w, r)
 	}))
-	t.Cleanup(server.Close)
+	t.Cleanup(apiServer.Close)
 
-	return &fakeAPIServer{Server: server, mux: mux}
+	return apiServer
 }
 
 func (f *fakeAPIServer) lastRequestJSON(t *testing.T) map[string]any {
@@ -82,6 +87,13 @@ func (f *fakeAPIServer) lastRequestJSON(t *testing.T) map[string]any {
 	}
 
 	return body
+}
+
+func (f *fakeAPIServer) requestCount() int {
+	f.mutex.Lock()
+	defer f.mutex.Unlock()
+
+	return f.requestTotal
 }
 
 func (f *fakeAPIServer) respond(pattern string, status int, body any) {

@@ -1,0 +1,62 @@
+package cli_test
+
+import (
+	"net/http"
+	"testing"
+
+	"github.com/mahyarmirrashed/purelymask/internal/cli"
+)
+
+func TestAliasCommandsSendTheirRequestAndPrintNothing(t *testing.T) {
+	tests := []struct {
+		name      string
+		arguments []string
+		route     string
+		status    int
+	}{
+		{"enable", []string{"enable", "7"}, "POST /v1/aliases/7/enable", http.StatusOK},
+		{"disable", []string{"disable", "7"}, "POST /v1/aliases/7/disable", http.StatusOK},
+		{"delete", []string{"delete", "7"}, "DELETE /v1/aliases/7", http.StatusNoContent},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			apiServer := newFakeAPIServer(t, exampleAccessToken)
+			apiServer.respond(tt.route, tt.status, map[string]any{})
+			path := createConfigFile(t, apiServer.URL, "", exampleToken())
+
+			output := mustRunCommand(t, cli.Options{ConfigPath: path}, tt.arguments...)
+
+			if output != (commandOutput{}) {
+				t.Errorf("output = %+v, want nothing", output)
+			}
+		})
+	}
+}
+
+func TestAliasCommandsRejectABadIdBeforeCallingTheServer(t *testing.T) {
+	tests := []struct {
+		name      string
+		arguments []string
+	}{
+		{"enable without an id", []string{"enable"}},
+		{"disable with a word", []string{"disable", "abc"}},
+		{"delete without an id", []string{"delete"}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			apiServer := newFakeAPIServer(t, exampleAccessToken)
+			path := createConfigFile(t, apiServer.URL, "", exampleToken())
+
+			_, err := runCommand(cli.Options{ConfigPath: path}, tt.arguments...)
+			if err == nil {
+				t.Error("want an error, got nil")
+			}
+
+			if apiServer.requestCount() != 0 {
+				t.Errorf("server got %d requests, want none", apiServer.requestCount())
+			}
+		})
+	}
+}
