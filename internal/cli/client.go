@@ -1,10 +1,12 @@
 package cli
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
 
@@ -12,6 +14,14 @@ import (
 )
 
 var ErrLoginRequired = errors.New("login required: run purelymask login")
+
+type aliasResponse struct {
+	ID      int64  `json:"id"`
+	Address string `json:"address"`
+	Site    string `json:"site"`
+	Note    string `json:"note"`
+	State   string `json:"state"`
+}
 
 type client struct {
 	server      string
@@ -62,34 +72,49 @@ func newClient(ctx context.Context, configPath string) (*client, error) {
 	return &client{server: config.Server, accessToken: token.AccessToken, httpClient: httpClient}, nil
 }
 
-func (c *client) get(ctx context.Context, path string, result any) error {
+func (c *client) do(ctx context.Context, method, path string, requestBody, result any) error {
 	requestURL, err := url.JoinPath(c.server, path)
 	if err != nil {
 		return fmt.Errorf("build url: %w", err)
 	}
 
-	request, err := http.NewRequestWithContext(ctx, http.MethodGet, requestURL, nil)
+	var body io.Reader
+
+	if requestBody != nil {
+		data, err := json.Marshal(requestBody)
+		if err != nil {
+			return fmt.Errorf("encode request: %w", err)
+		}
+
+		body = bytes.NewReader(data)
+	}
+
+	request, err := http.NewRequestWithContext(ctx, method, requestURL, body)
 	if err != nil {
 		return fmt.Errorf("build request: %w", err)
 	}
 
 	request.Header.Set("Authorization", "Bearer "+c.accessToken)
 
+	if requestBody != nil {
+		request.Header.Set("Content-Type", "application/json")
+	}
+
 	response, err := c.httpClient.Do(request)
 	if err != nil {
-		return fmt.Errorf("get %s: %w", path, err)
+		return fmt.Errorf("request %s: %w", path, err)
 	}
 
 	defer func() { _ = response.Body.Close() }()
 
-	if response.StatusCode != http.StatusOK {
-		var body struct {
+	if response.StatusCode < http.StatusOK || response.StatusCode >= http.StatusMultipleChoices {
+		var errorBody struct {
 			Error string `json:"error"`
 		}
 
-		_ = json.NewDecoder(response.Body).Decode(&body)
+		_ = json.NewDecoder(response.Body).Decode(&errorBody)
 
-		message := body.Error
+		message := errorBody.Error
 		if message == "" {
 			message = http.StatusText(response.StatusCode)
 		}

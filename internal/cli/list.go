@@ -3,17 +3,10 @@ package cli
 import (
 	"context"
 	"fmt"
+	"net/http"
 
 	"github.com/urfave/cli/v3"
 )
-
-type aliasResponse struct {
-	ID      int64  `json:"id"`
-	Address string `json:"address"`
-	Site    string `json:"site"`
-	Note    string `json:"note"`
-	State   string `json:"state"`
-}
 
 func list(ctx context.Context, cmd *cli.Command, options Options) error {
 	apiClient, err := newClient(ctx, options.ConfigPath)
@@ -23,7 +16,7 @@ func list(ctx context.Context, cmd *cli.Command, options Options) error {
 
 	var aliases []aliasResponse
 
-	err = apiClient.get(ctx, "v1/aliases", &aliases)
+	err = apiClient.do(ctx, http.MethodGet, "v1/aliases", nil, &aliases)
 	if err != nil {
 		return err
 	}
