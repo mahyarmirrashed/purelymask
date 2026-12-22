@@ -50,6 +50,12 @@ func run() error {
 		return fmt.Errorf("create authenticator: %w", err)
 	}
 
+	oidcSettings := api.OIDCSettings{
+		Issuer:   settings.OIDCIssuer,
+		ClientID: settings.OIDCClientID,
+		Audience: settings.OIDCAudience,
+	}
+
 	repaired, err := aliasService.Reconcile(ctx)
 	if err != nil {
 		slog.Error("reconcile failed", "err", err)
@@ -57,7 +63,7 @@ func run() error {
 		slog.Info("reconciled", "repaired", len(repaired))
 	}
 
-	router := api.NewRouter(authenticator, aliasService, slog.Default())
+	router := api.NewRouter(authenticator, aliasService, oidcSettings, slog.Default())
 
 	slog.Info("listening", "address", settings.ListenAddress)
 

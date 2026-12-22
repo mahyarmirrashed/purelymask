@@ -34,14 +34,21 @@ type Service interface {
 type server struct {
 	authenticator Authenticator
 	service       Service
+	oidc          OIDCSettings
 	logger        *slog.Logger
 }
 
-func NewRouter(authenticator Authenticator, service Service, logger *slog.Logger) http.Handler {
-	s := &server{authenticator: authenticator, service: service, logger: logger}
+func NewRouter(
+	authenticator Authenticator,
+	service Service,
+	oidc OIDCSettings,
+	logger *slog.Logger,
+) http.Handler {
+	s := &server{authenticator: authenticator, service: service, oidc: oidc, logger: logger}
 
 	router := chi.NewRouter()
 	router.Get("/healthz", handleHealth)
+	router.Get("/v1/oidc", s.handleGetOIDC)
 
 	router.Route("/v1", func(v1 chi.Router) {
 		v1.Use(s.authenticate)

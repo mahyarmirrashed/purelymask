@@ -41,6 +41,12 @@ var exampleAliasBody = map[string]any{
 	"updatedAt":   "2000-01-02T00:00:00Z",
 }
 
+var exampleOIDCSettings = api.OIDCSettings{
+	Issuer:   "https://id.example.com",
+	ClientID: "example-client-id",
+	Audience: "https://purelymask.example.com",
+}
+
 type fakeAuthenticator struct {
 	users map[string]store.User
 	err   error
@@ -223,7 +229,7 @@ func exampleAlias() store.Alias {
 }
 
 func newRouter(authenticator api.Authenticator, service api.Service) http.Handler {
-	return api.NewRouter(authenticator, service, slog.New(slog.DiscardHandler))
+	return api.NewRouter(authenticator, service, exampleOIDCSettings, slog.New(slog.DiscardHandler))
 }
 
 func newRouterWithAlice(service api.Service) http.Handler {
