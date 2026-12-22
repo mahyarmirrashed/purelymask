@@ -1,7 +1,6 @@
 package cli_test
 
 import (
-	"context"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -18,7 +17,7 @@ func TestLogoutRemovesOnlyTheToken(t *testing.T) {
 		t.Fatalf("save: %v", err)
 	}
 
-	runTestCommand(t, path, "logout")
+	mustRunCommand(t, cli.Options{ConfigPath: path}, "logout")
 
 	got, err := cli.LoadConfig(path)
 	if err != nil {
@@ -36,21 +35,10 @@ func TestLogoutRemovesOnlyTheToken(t *testing.T) {
 func TestLogoutCreatesNoFileWhenNobodyIsLoggedIn(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "config.json")
 
-	runTestCommand(t, path, "logout")
+	mustRunCommand(t, cli.Options{ConfigPath: path}, "logout")
 
 	_, err := os.Stat(path)
 	if !os.IsNotExist(err) {
 		t.Errorf("stat error = %v, want a missing file", err)
-	}
-}
-
-func runTestCommand(t *testing.T, configPath string, arguments ...string) {
-	t.Helper()
-
-	app := cli.New(cli.Options{ConfigPath: configPath})
-
-	err := app.Run(context.Background(), append([]string{"purelymask"}, arguments...))
-	if err != nil {
-		t.Fatalf("run %v: %v", arguments, err)
 	}
 }

@@ -5,9 +5,6 @@ import (
 	"path/filepath"
 	"reflect"
 	"testing"
-	"time"
-
-	"golang.org/x/oauth2"
 
 	"github.com/mahyarmirrashed/purelymask/internal/cli"
 )
@@ -123,21 +120,6 @@ func assertFileMode(t *testing.T, path string, want os.FileMode) {
 
 	if got := info.Mode().Perm(); got != want {
 		t.Errorf("mode = %o, want %o", got, want)
-	}
-}
-
-func exampleConfig() cli.Config {
-	return cli.Config{
-		Server:   "https://purelymask.example.com",
-		Issuer:   "https://id.example.com",
-		ClientID: "example-client-id",
-		Audience: "https://purelymask.example.com",
-		Token: &oauth2.Token{
-			AccessToken:  "example-access-token",
-			TokenType:    "Bearer",
-			RefreshToken: "example-refresh-token",
-			Expiry:       time.Date(2000, 1, 1, 1, 0, 0, 0, time.UTC),
-		},
 	}
 }
 
