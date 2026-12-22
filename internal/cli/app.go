@@ -41,6 +41,15 @@ func New(options Options) *cli.Command {
 				},
 			},
 			{
+				Name: "me",
+				Flags: []cli.Flag{
+					&cli.StringFlag{Name: "destination", Usage: "set the default destination"},
+				},
+				Action: func(ctx context.Context, cmd *cli.Command) error {
+					return me(ctx, cmd, options)
+				},
+			},
+			{
 				Name: "new",
 				Flags: []cli.Flag{
 					&cli.StringFlag{Name: "domain", Usage: "domain of the address"},
