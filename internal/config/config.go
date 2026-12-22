@@ -13,6 +13,7 @@ const (
 	purelymailTokenKey   = "PURELYMASK_PURELYMAIL_TOKEN"
 	oidcIssuerKey        = "PURELYMASK_OIDC_ISSUER"
 	oidcAudienceKey      = "PURELYMASK_OIDC_AUDIENCE"
+	oidcClientIDKey      = "PURELYMASK_OIDC_CLIENT_ID"
 )
 
 type Config struct {
@@ -21,6 +22,7 @@ type Config struct {
 	PurelymailToken string
 	OIDCIssuer      string
 	OIDCAudience    string
+	OIDCClientID    string
 }
 
 func Load() (Config, error) {
@@ -30,6 +32,7 @@ func Load() (Config, error) {
 		PurelymailToken: os.Getenv(purelymailTokenKey),
 		OIDCIssuer:      os.Getenv(oidcIssuerKey),
 		OIDCAudience:    os.Getenv(oidcAudienceKey),
+		OIDCClientID:    os.Getenv(oidcClientIDKey),
 	}
 
 	if settings.ListenAddress == "" {
@@ -41,6 +44,7 @@ func Load() (Config, error) {
 		{purelymailTokenKey, settings.PurelymailToken},
 		{oidcIssuerKey, settings.OIDCIssuer},
 		{oidcAudienceKey, settings.OIDCAudience},
+		{oidcClientIDKey, settings.OIDCClientID},
 	}
 
 	var missing []string

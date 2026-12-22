@@ -13,6 +13,7 @@ const (
 	purelymailTokenKey = "PURELYMASK_PURELYMAIL_TOKEN"
 	oidcIssuerKey      = "PURELYMASK_OIDC_ISSUER"
 	oidcAudienceKey    = "PURELYMASK_OIDC_AUDIENCE"
+	oidcClientIDKey    = "PURELYMASK_OIDC_CLIENT_ID"
 
 	exampleToken = "secret-token-value"
 )
@@ -32,6 +33,7 @@ func TestLoad(t *testing.T) {
 		PurelymailToken: exampleToken,
 		OIDCIssuer:      "https://id.example.com",
 		OIDCAudience:    "https://purelymask.example.com",
+		OIDCClientID:    "example-client-id",
 	}
 	if got != want {
 		t.Errorf("got %+v, want %+v", got, want)
@@ -53,7 +55,7 @@ func TestLoadListensOnPort8080WhenNoAddressIsSet(t *testing.T) {
 }
 
 func TestLoadRejectsAMissingRequiredVariable(t *testing.T) {
-	for _, key := range []string{databasePathKey, purelymailTokenKey, oidcIssuerKey, oidcAudienceKey} {
+	for _, key := range []string{databasePathKey, purelymailTokenKey, oidcIssuerKey, oidcAudienceKey, oidcClientIDKey} {
 		t.Run(key, func(t *testing.T) {
 			setRequiredVariables(t)
 			t.Setenv(key, "")
@@ -104,4 +106,5 @@ func setRequiredVariables(t *testing.T) {
 	t.Setenv(purelymailTokenKey, exampleToken)
 	t.Setenv(oidcIssuerKey, "https://id.example.com")
 	t.Setenv(oidcAudienceKey, "https://purelymask.example.com")
+	t.Setenv(oidcClientIDKey, "example-client-id")
 }
