@@ -22,6 +22,10 @@ func (s *Service) CreateAlias(ctx context.Context, user store.User, params Creat
 		destination = user.DefaultDestination
 	}
 
+	if destination == "" {
+		return store.Alias{}, fmt.Errorf("create alias: %w", ErrNoDestination)
+	}
+
 	err := checkIsAddress(destination)
 	if err != nil {
 		return store.Alias{}, fmt.Errorf("create alias: %w", err)

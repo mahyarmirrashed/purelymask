@@ -76,8 +76,8 @@ func TestCreateAliasRejectsNoDestinationAndNoDefault(t *testing.T) {
 	noDefault := mustCreateUser(t, env, "carol", "")
 
 	_, err := env.service.CreateAlias(t.Context(), noDefault, service.CreateParams{})
-	if !errors.Is(err, service.ErrInvalid) {
-		t.Errorf("error = %v, want %v", err, service.ErrInvalid)
+	if !errors.Is(err, service.ErrNoDestination) {
+		t.Errorf("error = %v, want %v", err, service.ErrNoDestination)
 	}
 }
 
@@ -159,8 +159,8 @@ func TestCreateAliasRejectsWhenNoDomainIsApproved(t *testing.T) {
 	}
 
 	_, err = env.service.CreateAlias(t.Context(), env.alice, service.CreateParams{})
-	if !errors.Is(err, service.ErrInvalid) {
-		t.Errorf("error = %v, want %v", err, service.ErrInvalid)
+	if !errors.Is(err, service.ErrNoApprovedDomain) {
+		t.Errorf("error = %v, want %v", err, service.ErrNoApprovedDomain)
 	}
 }
 

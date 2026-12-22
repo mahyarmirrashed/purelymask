@@ -146,7 +146,7 @@ func (s *Service) randomApprovedDomain(ctx context.Context) (string, error) {
 	}
 
 	if len(approved) == 0 {
-		return "", fmt.Errorf("no approved domain: %w", ErrInvalid)
+		return "", ErrNoApprovedDomain
 	}
 
 	randomIndex := s.rng(len(approved))

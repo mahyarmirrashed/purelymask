@@ -3,15 +3,18 @@ package service
 import (
 	"context"
 	"errors"
+	"fmt"
 
 	"github.com/mahyarmirrashed/purelymask/internal/purelymail"
 	"github.com/mahyarmirrashed/purelymask/internal/store"
 )
 
 var (
-	ErrForbidden = errors.New("forbidden")
-	ErrInvalid   = errors.New("invalid input")
-	ErrState     = errors.New("unexpected state")
+	ErrForbidden        = errors.New("forbidden")
+	ErrInvalid          = errors.New("invalid input")
+	ErrNoApprovedDomain = fmt.Errorf("no approved domain: %w", ErrInvalid)
+	ErrNoDestination    = fmt.Errorf("no destination: %w", ErrInvalid)
+	ErrState            = errors.New("unexpected state")
 )
 
 type Store interface {
