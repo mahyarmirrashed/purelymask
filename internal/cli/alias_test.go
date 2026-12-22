@@ -2,6 +2,7 @@ package cli_test
 
 import (
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/mahyarmirrashed/purelymask/internal/cli"
@@ -42,6 +43,7 @@ func TestAliasCommandsRejectABadIdBeforeCallingTheServer(t *testing.T) {
 		{"enable without an id", []string{"aliases", "enable"}},
 		{"disable with a word", []string{"aliases", "disable", "abc"}},
 		{"delete without an id", []string{"aliases", "delete"}},
+		{"update with a word", []string{"aliases", "update", "abc", "--note", "text"}},
 	}
 
 	for _, tt := range tests {
@@ -52,6 +54,8 @@ func TestAliasCommandsRejectABadIdBeforeCallingTheServer(t *testing.T) {
 			_, err := runCommand(cli.Options{ConfigPath: path}, tt.arguments...)
 			if err == nil {
 				t.Error("want an error, got nil")
+			} else if strings.Contains(err.Error(), "strconv") {
+				t.Errorf("error = %q, want no Go internals in it", err)
 			}
 
 			if apiServer.requestCount() != 0 {
