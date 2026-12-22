@@ -7,11 +7,13 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -40,6 +42,9 @@ type fakeAPIServer struct {
 	*httptest.Server
 
 	mux *http.ServeMux
+
+	mutex       sync.Mutex
+	requestBody []byte
 }
 
 func newFakeAPIServer(t *testing.T, wantAccessToken string) *fakeAPIServer {
@@ -63,8 +68,30 @@ func newFakeAPIServer(t *testing.T, wantAccessToken string) *fakeAPIServer {
 	return &fakeAPIServer{Server: server, mux: mux}
 }
 
+func (f *fakeAPIServer) lastRequestJSON(t *testing.T) map[string]any {
+	t.Helper()
+
+	f.mutex.Lock()
+	defer f.mutex.Unlock()
+
+	var body map[string]any
+
+	err := json.Unmarshal(f.requestBody, &body)
+	if err != nil {
+		t.Fatalf("decode request body %q: %v", f.requestBody, err)
+	}
+
+	return body
+}
+
 func (f *fakeAPIServer) respond(pattern string, status int, body any) {
-	f.mux.HandleFunc(pattern, func(w http.ResponseWriter, _ *http.Request) {
+	f.mux.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {
+		requestBody, _ := io.ReadAll(r.Body)
+
+		f.mutex.Lock()
+		f.requestBody = requestBody
+		f.mutex.Unlock()
+
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(status)
 

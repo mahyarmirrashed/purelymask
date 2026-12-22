@@ -40,6 +40,19 @@ func New(options Options) *cli.Command {
 					return logout(options.ConfigPath)
 				},
 			},
+			{
+				Name: "new",
+				Flags: []cli.Flag{
+					&cli.StringFlag{Name: "domain", Usage: "domain of the address"},
+					&cli.StringFlag{Name: "site", Usage: "site the address is for"},
+					&cli.StringFlag{Name: "destination", Usage: "mailbox the address forwards to"},
+					&cli.StringFlag{Name: "mode", Usage: "random, words or site"},
+					&cli.StringFlag{Name: "note", Usage: "note about the address"},
+				},
+				Action: func(ctx context.Context, cmd *cli.Command) error {
+					return createAlias(ctx, cmd, options)
+				},
+			},
 		},
 	}
 }
