@@ -3,3 +3,30 @@
 Throwaway email addresses on your own domains, made with the
 [Purelymail](https://purelymail.com) API. Inspired by
 [Firefox Relay](https://relay.firefox.com).
+
+## Configuration
+
+`purelymaskd` reads these environment variables (see `.env.example`).
+
+| Variable                      | Meaning                                                        |
+| ----------------------------- | -------------------------------------------------------------- |
+| `PURELYMASK_LISTEN_ADDRESS`   | Where it listens. Default `:8080`.                             |
+| `PURELYMASK_DATABASE_PATH`    | The SQLite file. Required, with no default.                    |
+| `PURELYMASK_PURELYMAIL_TOKEN` | Purelymail API key. Required.                                  |
+| `PURELYMASK_OIDC_ISSUER`      | Issuer URL of the OIDC provider. Required.                     |
+| `PURELYMASK_OIDC_AUDIENCE`    | Resource URI of purelymask at the provider. Required.          |
+| `PURELYMASK_OIDC_CLIENT_ID`   | Client id of the public client the CLI logs in with. Required. |
+
+## Kubernetes
+
+`k8s/purelymask/` has the manifests. Set your issuer URL and client id in
+`configmap.yaml`, your hostname in `ingress.yaml`, and your Purelymail token in
+`sealedsecret.yaml` (`secret.yaml` is only a placeholder that shows its shape,
+and git ignores `sealedsecret.yaml`).
+
+### Issuer
+
+At your OIDC provider, register an API whose resource URI is
+`PURELYMASK_OIDC_AUDIENCE`. Make a public client with the callback
+`http://127.0.0.1:*/callback`, and give it access to that API. Its client id is
+`PURELYMASK_OIDC_CLIENT_ID`.
