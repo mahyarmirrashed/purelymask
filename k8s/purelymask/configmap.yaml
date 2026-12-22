@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: purelymaskd
+  namespace: purelymask
+data:
+  PURELYMASK_OIDC_ISSUER: https://id.example.com
+  PURELYMASK_OIDC_AUDIENCE: https://purelymask.example.com
+  PURELYMASK_OIDC_CLIENT_ID:

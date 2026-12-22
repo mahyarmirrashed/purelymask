@@ -1,0 +1,55 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: purelymaskd
+  namespace: purelymask
+  annotations:
+    reloader.stakater.com/auto: "true"
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: purelymaskd
+  template:
+    metadata:
+      labels:
+        app: purelymaskd
+    spec:
+      securityContext:
+        fsGroup: 65532
+      containers:
+        - name: purelymaskd
+          image: ghcr.io/mahyarmirrashed/purelymaskd:v0.1.0
+          ports:
+            - containerPort: 8080
+              name: http
+          env:
+            - name: PURELYMASK_DATABASE_PATH
+              value: /data/purelymask.db
+            - name: PURELYMASK_PURELYMAIL_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: purelymaskd
+                  key: purelymail_token
+          envFrom:
+            - configMapRef:
+                name: purelymaskd
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: purelymaskd
