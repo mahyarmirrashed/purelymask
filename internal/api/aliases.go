@@ -1,6 +1,7 @@
 package api
 
 import (
+	"errors"
 	"net/http"
 	"strconv"
 	"strings"
@@ -166,7 +167,16 @@ func (s *server) handleUpdateAliasNote(w http.ResponseWriter, r *http.Request) {
 }
 
 func aliasIDOf(r *http.Request) (int64, error) {
-	return strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+	aliasID, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+	if err != nil {
+		return 0, err
+	}
+
+	if aliasID < 1 {
+		return 0, errors.New("alias id must be positive")
+	}
+
+	return aliasID, nil
 }
 
 func newAliasResponse(alias store.Alias) aliasResponse {

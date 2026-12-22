@@ -321,8 +321,8 @@ func TestUpdateAliasNoteRejectsABodyTheServiceShouldNotSee(t *testing.T) {
 	}
 }
 
-func TestRoutesOfOneAliasRejectAnIdThatIsNotANumber(t *testing.T) {
-	ids := []string{"abc", "7x", "1.5", "99999999999999999999"}
+func TestRoutesOfOneAliasRejectAnIdThatIsNotAPositiveNumber(t *testing.T) {
+	ids := []string{"abc", "7x", "1.5", "99999999999999999999", "0", "-1"}
 
 	for _, route := range routesOfOneAlias {
 		for _, id := range ids {
