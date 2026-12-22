@@ -35,6 +35,34 @@ func New(options Options) *cli.Command {
 				},
 			},
 			{
+				Name: "domains",
+				Commands: []*cli.Command{
+					{
+						Name:      "approve",
+						Arguments: []cli.Argument{&cli.StringArg{Name: "name", Required: true}},
+						Action: func(ctx context.Context, cmd *cli.Command) error {
+							return changeDomain(ctx, cmd, options, http.MethodPut)
+						},
+					},
+					{
+						Name: "list",
+						Action: func(ctx context.Context, cmd *cli.Command) error {
+							return listDomains(ctx, cmd, options)
+						},
+					},
+					{
+						Name:      "unapprove",
+						Arguments: []cli.Argument{&cli.StringArg{Name: "name", Required: true}},
+						Action: func(ctx context.Context, cmd *cli.Command) error {
+							return changeDomain(ctx, cmd, options, http.MethodDelete)
+						},
+					},
+				},
+				Action: func(ctx context.Context, cmd *cli.Command) error {
+					return listDomains(ctx, cmd, options)
+				},
+			},
+			{
 				Name:      "enable",
 				Arguments: []cli.Argument{&cli.Int64Arg{Name: "id", Required: true}},
 				Action: func(ctx context.Context, cmd *cli.Command) error {
