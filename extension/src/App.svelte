@@ -97,7 +97,6 @@
   }
 
   async function login() {
-    // The request must come first: after an await, Firefox no longer sees the click
     const granted = await browser.permissions.request({
       origins: [`${new URL(issuer).origin}/*`],
     });
@@ -165,7 +164,6 @@
     }
   }
 
-  // Runs inside the page, so it cannot use anything from this file
   function fillFocusedField(address: string): boolean {
     const textInputTypes = ["text", "email", "search", "url"];
 
@@ -178,7 +176,6 @@
       return false;
     }
 
-    // Set the value the way the browser does, so frameworks that watch the field see it
     const prototype =
       field instanceof HTMLInputElement
         ? HTMLInputElement.prototype

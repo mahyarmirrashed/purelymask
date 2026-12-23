@@ -37,7 +37,6 @@ export async function connect(serverUrl: string): Promise<void> {
     audience: string;
   };
 
-  // A different server or client id means the old token is not valid for it
   await saveSettings({
     serverUrl: trimmedServerUrl,
     issuer: oidc.issuer,
@@ -134,7 +133,6 @@ export async function accessToken(): Promise<string> {
     return settings.token.accessToken;
   }
 
-  // One refresh at a time, because the identity provider rotates refresh tokens
   refreshing ??= refresh(settings).finally(() => {
     refreshing = undefined;
   });
@@ -188,7 +186,6 @@ async function requestToken(
   clientId: string,
   parameters: Record<string, string>,
 ): Promise<Token> {
-  // A public client has no secret, so send the client id in the request body
   const body = new URLSearchParams({ client_id: clientId, ...parameters });
 
   const response = await fetch(tokenEndpoint, { method: "POST", body });
