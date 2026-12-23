@@ -32,3 +32,9 @@ At your OIDC provider, register an API whose resource URI is
 `PURELYMASK_OIDC_AUDIENCE`. Make a public client with the callback
 `http://127.0.0.1:*/callback`, and give it access to that API. Its client id is
 `PURELYMASK_OIDC_CLIENT_ID`.
+
+## Browser extension
+
+`extension/` is a Firefox add-on. On any site it creates an alias named after
+the site, fills it into the field you have focused, and lists the aliases you
+already have there. The toolbar button shows how many are enabled.
