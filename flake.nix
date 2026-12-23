@@ -24,7 +24,12 @@
             golangci-lint
             lefthook
             prettier
+            nodejs-slim_22
+            pnpm
           ];
+          shellHook = ''
+            export PATH="$PATH:$(pnpm bin)"
+          '';
         };
       }
     );
