@@ -7,17 +7,19 @@ import {
 import { connect, login, logout, session } from "./lib/auth";
 import type { Message, Reply } from "./lib/messages";
 
-browser.runtime.onMessage.addListener(async (message) => {
-  try {
-    const value = await handle(message as Message);
+Object.assign(globalThis, { browser: globalThis.browser ?? chrome });
 
-    return { ok: true, value } satisfies Reply<unknown>;
-  } catch (error) {
-    return {
-      ok: false,
-      error: error instanceof Error ? error.message : String(error),
-    } satisfies Reply<unknown>;
-  }
+browser.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  handle(message as Message).then(
+    (value) => sendResponse({ ok: true, value } satisfies Reply<unknown>),
+    (error) =>
+      sendResponse({
+        ok: false,
+        error: error instanceof Error ? error.message : String(error),
+      } satisfies Reply<unknown>),
+  );
+
+  return true;
 });
 
 browser.runtime.onStartup.addListener(updateActiveTabBadge);

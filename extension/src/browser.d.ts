@@ -23,7 +23,13 @@ declare namespace browser {
       addListener(listener: () => void): void;
     };
     const onMessage: {
-      addListener(listener: (message: unknown) => Promise<unknown>): void;
+      addListener(
+        listener: (
+          message: unknown,
+          sender: unknown,
+          sendResponse: (response: unknown) => void,
+        ) => boolean,
+      ): void;
     };
     const onStartup: {
       addListener(listener: () => void): void;
@@ -73,3 +79,5 @@ declare namespace browser {
     }): Promise<Tab[]>;
   }
 }
+
+declare const chrome: typeof browser;
