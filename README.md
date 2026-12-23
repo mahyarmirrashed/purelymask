@@ -1,3 +1,5 @@
+<img src="extension/public/icon.svg" alt="Purelymask logo" width="128" />
+
 # Purely Mask
 
 Throwaway email addresses on your own domains, made with the
