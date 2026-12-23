@@ -1,4 +1,6 @@
-<img src="extension/public/icon.svg" alt="Purelymask logo" width="128" />
+<p align="center">
+  <img src="extension/public/icon.svg" alt="Purelymask logo" width="128" />
+</p>
 
 # Purely Mask
 
