@@ -1,0 +1,23 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand: #6c007c;
+  --color-brand-dark: #430f4b;
+  --color-brand-light: #e8a0c8;
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+  }
+
+  body {
+    @apply bg-white text-neutral-900 dark:bg-neutral-900 dark:text-neutral-100;
+  }
+}
+
+@layer components {
+  .field {
+    @apply w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm dark:border-neutral-600 dark:bg-neutral-800;
+  }
+}
