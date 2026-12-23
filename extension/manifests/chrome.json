@@ -1,0 +1,35 @@
+{
+  "manifest_version": 3,
+  "name": "Purelymask",
+  "description": "Throwaway email addresses on your own domains",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAwf4AATHZmOtLx1HZcJC1JNgF0e1D9egF41PetwjuQZ5eMwGn7mXLjcPAU2Z+RhPHOPHm0d9y0/5HT9lOen1nEu2Uu2mlaDPGvkDe11V7qjZs7HP1TuazzRBWHYm994V7vClu2CMEKyQuh8qwNVVBUk/jWd7JeQsQWChAonVkska/tHv8uRaes1n8JxLJuFL2uluG7CcVwaG2Y81Ctqs08HmYUszfrbPw3C+cCz0PBr7my2PqOciRNXC24SteLIjMcm0mmIoi6BZhqEaPYX0tH5KJ7LTDOc334Cron3VUlVXp/w3snsAcPm24o1oyalIHTHRsKhp4BT6pj8kNy38ZfwIDAQAB",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "permissions": [
+    "activeTab",
+    "identity",
+    "scripting",
+    "storage",
+    "tabs"
+  ],
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "Purelymask",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png"
+    }
+  }
+}
