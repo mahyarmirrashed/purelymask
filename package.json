@@ -1,0 +1,7 @@
+{
+  "name": "purelymask",
+  "private": true,
+  "devDependencies": {
+    "prettier-plugin-svelte": "^4.2.0"
+  }
+}
