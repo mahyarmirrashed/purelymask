@@ -35,6 +35,9 @@ go.work.sum
 # Sealed secrets made for our own cluster
 sealedsecret.yaml
 
+# Node dependencies
+node_modules/
+
 # Editor/IDE
 # .idea/
 # .vscode/
