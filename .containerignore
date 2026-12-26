@@ -2,5 +2,12 @@
 
 !go.mod
 !go.sum
-!cmd/
+!cmd/purelymaskd/
 !internal/
+
+!dashboard/built.go
+!dashboard/package.json
+!dashboard/pnpm-lock.yaml
+!dashboard/pnpm-workspace.yaml
+!dashboard/vite.config.ts
+!dashboard/src/
