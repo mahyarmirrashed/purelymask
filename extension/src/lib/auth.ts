@@ -70,7 +70,7 @@ export async function login(): Promise<void> {
   authorizeUrl.searchParams.set("response_type", "code");
   authorizeUrl.searchParams.set("client_id", settings.clientId);
   authorizeUrl.searchParams.set("redirect_uri", redirectUrl);
-  authorizeUrl.searchParams.set("scope", "openid");
+  authorizeUrl.searchParams.set("scope", "openid profile");
   authorizeUrl.searchParams.set("resource", settings.audience);
   authorizeUrl.searchParams.set("state", state);
   authorizeUrl.searchParams.set("code_challenge", await challengeOf(verifier));
