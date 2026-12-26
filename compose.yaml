@@ -1,0 +1,25 @@
+services:
+  pocket-id:
+    image: ghcr.io/pocket-id/pocket-id:v2.19.2
+    env_file: .env
+    ports:
+      - 127.0.0.1:1411:1411
+      - 127.0.0.1:8080:8080
+    volumes:
+      - pocket-id:/app/data
+  purelymaskd:
+    build:
+      context: .
+      dockerfile: Containerfile
+    # shares pocket-id's network and ports
+    network_mode: service:pocket-id
+    depends_on:
+      - pocket-id
+    env_file: .env
+    environment:
+      PURELYMASK_DATABASE_PATH: /home/nonroot/purelymask.db
+    volumes:
+      - purelymask:/home/nonroot
+volumes:
+  pocket-id:
+  purelymask:
