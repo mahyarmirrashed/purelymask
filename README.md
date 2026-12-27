@@ -35,6 +35,11 @@ At your OIDC provider, register an API whose resource URI is
 `http://127.0.0.1:*/callback`, and give it access to that API. Its client id is
 `PURELYMASK_OIDC_CLIENT_ID`.
 
+## Dashboard
+
+`purelymaskd` hosts a dashboard at `/dashboard` on its own address, like
+`https://purelymask.example.com/dashboard`.
+
 ## Browser extension
 
 `extension/` is a Firefox add-on. On any site it creates an alias named after
