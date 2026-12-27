@@ -40,6 +40,16 @@ At your OIDC provider, register an API whose resource URI is
 `purelymaskd` hosts a dashboard at `/dashboard` on its own address, like
 `https://purelymask.example.com/dashboard`.
 
+## Command line
+
+Download `purelymask` from the
+[releases](https://github.com/mahyarmirrashed/purelymask/releases), then:
+
+```sh
+purelymask login --server https://purelymask.example.com
+purelymask new --site github.com
+```
+
 ## Browser extension
 
 `extension/` is a Firefox add-on. On any site it creates an alias named after
