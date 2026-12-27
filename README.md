@@ -31,9 +31,10 @@ and git ignores `sealedsecret.yaml`).
 ### Issuer
 
 At your OIDC provider, register an API whose resource URI is
-`PURELYMASK_OIDC_AUDIENCE`. Make a public client with the callback
-`http://127.0.0.1:*/callback`, and give it access to that API. Its client id is
-`PURELYMASK_OIDC_CLIENT_ID`.
+`PURELYMASK_OIDC_AUDIENCE`. Make a public client with the callbacks
+`http://127.0.0.1:*/callback` (the CLI) and
+`https://<your hostname>/dashboard/callback` (the dashboard), and give it access
+to that API. Its client id is `PURELYMASK_OIDC_CLIENT_ID`.
 
 ## Dashboard
 
