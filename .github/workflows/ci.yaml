@@ -11,7 +11,7 @@ concurrency:
 permissions:
   contents: read
 jobs:
-  test:
+  check-server:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -24,7 +24,7 @@ jobs:
       - uses: golangci/golangci-lint-action@v9
         with:
           version: v2.6.2
-  image:
+  check-image:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:

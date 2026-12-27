@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 jobs:
-  image:
+  publish-image:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -32,7 +32,7 @@ jobs:
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
-  cli:
+  publish-cli:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -50,8 +50,8 @@ jobs:
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-  extension:
-    needs: cli
+  publish-extension:
+    needs: publish-cli
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
