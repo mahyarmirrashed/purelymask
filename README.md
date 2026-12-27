@@ -55,3 +55,15 @@ purelymask new --site github.com
 `extension/` is a Firefox add-on. On any site it creates an alias named after
 the site, fills it into the field you have focused, and lists the aliases you
 already have there. The toolbar button shows how many are enabled.
+
+## Local stack
+
+`compose.yaml` runs Pocket ID and `purelymaskd` on your machine, with the
+dashboard at `http://localhost:8080/dashboard/`.
+
+1. Copy `.env.example` to `.env` and fill it in.
+2. `podman-compose up pocket-id`, and set up Pocket ID at
+   `http://localhost:1411`.
+3. In Pocket ID, add the API and the client as in Issuer, and put the client's
+   id in `.env`.
+4. `podman-compose up --build`.
