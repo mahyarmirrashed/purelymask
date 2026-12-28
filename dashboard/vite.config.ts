@@ -15,7 +15,6 @@ export default defineConfig({
           filename.split(/[/\\]/).includes("node_modules") ? undefined : true,
       },
       adapter: adapter({ fallback: "index.html" }),
-      alias: { $lib: "src/lib" },
       paths: { base: "/dashboard" },
     }),
   ],
