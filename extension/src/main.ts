@@ -1,6 +1,6 @@
-import { mount } from "svelte";
 import "./app.css";
 import App from "./App.svelte";
+import { mount } from "svelte";
 
 Object.assign(globalThis, { browser: globalThis.browser ?? chrome });
 

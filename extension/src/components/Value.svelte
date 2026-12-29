@@ -1,7 +1,6 @@
 <script lang="ts">
-  import copyIcon from "@iconify-icons/lucide/copy";
-
   import IconButton from "./IconButton.svelte";
+  import copyIcon from "@iconify-icons/lucide/copy";
 
   type Props = {
     value: string;

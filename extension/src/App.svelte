@@ -1,13 +1,5 @@
 <script lang="ts">
-  import externalLinkIcon from "@iconify-icons/lucide/external-link";
-  import settingsIcon from "@iconify-icons/lucide/settings";
-  import { onMount } from "svelte";
-
   import IconButton from "./components/IconButton.svelte";
-  import AliasList from "./views/AliasList.svelte";
-  import CreateAlias from "./views/CreateAlias.svelte";
-  import Settings from "./views/Settings.svelte";
-  import Setup from "./views/Setup.svelte";
   import type {
     Alias,
     CreateAliasParameters,
@@ -15,6 +7,13 @@
     Reply,
     Session,
   } from "./lib/messages";
+  import AliasList from "./views/AliasList.svelte";
+  import CreateAlias from "./views/CreateAlias.svelte";
+  import Settings from "./views/Settings.svelte";
+  import Setup from "./views/Setup.svelte";
+  import externalLinkIcon from "@iconify-icons/lucide/external-link";
+  import settingsIcon from "@iconify-icons/lucide/settings";
+  import { onMount } from "svelte";
 
   type View = "list" | "create" | "settings";
 

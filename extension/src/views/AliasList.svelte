@@ -1,12 +1,11 @@
 <script lang="ts">
-  import copyIcon from "@iconify-icons/lucide/copy";
-  import fillIcon from "@iconify-icons/lucide/text-cursor-input";
-
   import Actions from "../components/Actions.svelte";
   import Button from "../components/Button.svelte";
   import Hint from "../components/Hint.svelte";
   import IconButton from "../components/IconButton.svelte";
   import type { Alias } from "../lib/messages";
+  import copyIcon from "@iconify-icons/lucide/copy";
+  import fillIcon from "@iconify-icons/lucide/text-cursor-input";
 
   type Props = {
     aliases: Alias[];
