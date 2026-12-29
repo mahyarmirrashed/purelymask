@@ -1,5 +1,6 @@
 import type { Session } from "./messages";
 import { challengeOf, randomString } from "./pkce";
+import { httpStatus } from "./status";
 import {
   loadSettings,
   saveSettings,
@@ -191,7 +192,9 @@ async function requestToken(
   const response = await fetch(tokenEndpoint, { method: "POST", body });
   if (!response.ok) {
     const message = `token request: status ${response.status}`;
-    const isRefusal = response.status === 400 || response.status === 401;
+    const isRefusal =
+      response.status === httpStatus.badRequest ||
+      response.status === httpStatus.unauthorized;
 
     throw isRefusal ? new TokenRefusedError(message) : new Error(message);
   }
