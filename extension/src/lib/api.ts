@@ -46,13 +46,11 @@ async function request<Result>(
   const response = await fetch(settings.serverUrl + path, {
     method,
     headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: JSON.stringify(body),
   });
 
   if (!response.ok) {
-    const failure = (await response.json().catch(() => ({}))) as {
-      error?: string;
-    };
+    const failure: { error?: string } = await response.json().catch(() => ({}));
 
     throw new Error(
       `${failure.error ?? "request failed"} (${response.status})`,
