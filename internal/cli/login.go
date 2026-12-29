@@ -129,7 +129,7 @@ func login(ctx context.Context, cmd *cli.Command, options Options) error {
 	oauthConfig := oauth2.Config{
 		ClientID: settings.ClientID,
 		Endpoint: endpoint,
-		Scopes:   []string{oidc.ScopeOpenID},
+		Scopes:   []string{oidc.ScopeOpenID, "profile"},
 	}
 
 	audience := oauth2.SetAuthURLParam("resource", settings.Audience)

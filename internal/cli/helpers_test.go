@@ -30,6 +30,7 @@ const (
 	exampleUserCode     = "ABCD-1234"
 	exampleAccessToken  = "example-access-token"
 	exampleRefreshToken = "example-refresh-token"
+	exampleScope        = "openid profile"
 
 	refreshedAccessToken  = "refreshed-access-token"
 	refreshedRefreshToken = "refreshed-refresh-token"
@@ -209,7 +210,7 @@ func newFakeIdentityProvider(t *testing.T, refusal string) *httptest.Server {
 
 		isValid := query.Get("response_type") == "code" &&
 			query.Get("client_id") == exampleClientID &&
-			query.Get("scope") == "openid" &&
+			query.Get("scope") == exampleScope &&
 			query.Get("code_challenge_method") == "S256" &&
 			challenge != "" &&
 			query.Get("resource") == exampleAudience &&
@@ -241,7 +242,7 @@ func newFakeIdentityProvider(t *testing.T, refusal string) *httptest.Server {
 		isValid := err == nil &&
 			r.Method == http.MethodPost &&
 			r.PostForm.Get("client_id") == exampleClientID &&
-			r.PostForm.Get("scope") == "openid" &&
+			r.PostForm.Get("scope") == exampleScope &&
 			r.PostForm.Get("resource") == exampleAudience
 
 		if !isValid {
