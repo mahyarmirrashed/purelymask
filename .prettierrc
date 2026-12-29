@@ -1,4 +1,5 @@
 {
   "proseWrap": "always",
-  "plugins": ["prettier-plugin-svelte"]
+  "importOrderCaseInsensitive": true,
+  "plugins": ["prettier-plugin-svelte", "@trivago/prettier-plugin-sort-imports"]
 }
