@@ -2,6 +2,12 @@ import { accessToken } from "./auth";
 import type { Alias, CreateAliasParameters } from "./messages";
 import { loadSettings } from "./storage";
 
+export async function getDefaultDestination(): Promise<string> {
+  const me = await request<{ defaultDestination: string }>("GET", "/v1/me");
+
+  return me.defaultDestination;
+}
+
 export async function createAlias(
   parameters: CreateAliasParameters,
 ): Promise<Alias> {
@@ -18,12 +24,6 @@ export async function listDomains(): Promise<string[]> {
   const domains = await request<{ name: string }[]>("GET", "/v1/domains");
 
   return domains.map((domain) => domain.name);
-}
-
-export async function getDefaultDestination(): Promise<string> {
-  const me = await request<{ defaultDestination: string }>("GET", "/v1/me");
-
-  return me.defaultDestination;
 }
 
 async function request<Result>(
