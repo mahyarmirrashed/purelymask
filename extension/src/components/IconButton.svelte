@@ -1,10 +1,10 @@
 <script lang="ts">
-  import checkIcon from "@iconify-icons/lucide/check";
-  import Icon, { type IconifyIcon } from "@iconify/svelte";
+  import type { LucideIcon } from "@lucide/svelte";
+  import CheckIcon from "@lucide/svelte/icons/check";
 
   type Props = {
     label: string;
-    icon: IconifyIcon;
+    icon: LucideIcon;
     href?: string;
     disabled?: boolean;
     onclick?: () => unknown;
@@ -13,7 +13,7 @@
 
   let {
     label,
-    icon,
+    icon: Icon,
     href,
     disabled = false,
     onclick,
@@ -22,6 +22,8 @@
 
   let isDone = $state(false);
   let doneTimeout: ReturnType<typeof setTimeout>;
+
+  const ShownIcon = $derived(isDone ? CheckIcon : Icon);
 
   const classes =
     "text-brand dark:text-brand-light cursor-pointer hover:opacity-70 disabled:opacity-50";
@@ -45,7 +47,7 @@
     target="_blank"
     rel="noreferrer"
   >
-    <Icon {icon} class="size-5" />
+    <Icon class="size-5" />
   </a>
 {:else}
   <button
@@ -56,6 +58,6 @@
     {disabled}
     onclick={handleClick}
   >
-    <Icon icon={isDone ? checkIcon : icon} class="size-5" />
+    <ShownIcon class="size-5" />
   </button>
 {/if}

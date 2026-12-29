@@ -6,8 +6,8 @@
   import CreateAlias from "./views/CreateAlias.svelte";
   import Settings from "./views/Settings.svelte";
   import Setup from "./views/Setup.svelte";
-  import externalLinkIcon from "@iconify-icons/lucide/external-link";
-  import settingsIcon from "@iconify-icons/lucide/settings";
+  import ExternalLinkIcon from "@lucide/svelte/icons/external-link";
+  import SettingsIcon from "@lucide/svelte/icons/settings";
   import { onMount } from "svelte";
 
   type View = "list" | "create" | "settings";
@@ -227,7 +227,7 @@
         {#if view !== "settings"}
           <IconButton
             label="Settings"
-            icon={settingsIcon}
+            icon={SettingsIcon}
             onclick={() => (view = "settings")}
           />
         {/if}
@@ -235,7 +235,7 @@
         <IconButton
           class="-translate-y-px"
           label="Open the dashboard"
-          icon={externalLinkIcon}
+          icon={ExternalLinkIcon}
           href="{session.serverUrl}/dashboard"
         />
       </div>

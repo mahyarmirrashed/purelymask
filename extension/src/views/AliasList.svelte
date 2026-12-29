@@ -4,8 +4,8 @@
   import Hint from "../components/Hint.svelte";
   import IconButton from "../components/IconButton.svelte";
   import type { Alias } from "../lib/types";
-  import copyIcon from "@iconify-icons/lucide/copy";
-  import fillIcon from "@iconify-icons/lucide/text-cursor-input";
+  import CopyIcon from "@lucide/svelte/icons/copy";
+  import TextCursorInputIcon from "@lucide/svelte/icons/text-cursor-input";
 
   type Props = {
     aliases: Alias[];
@@ -38,13 +38,13 @@
           <div class="flex shrink-0 gap-3">
             <IconButton
               label="Copy address"
-              icon={copyIcon}
+              icon={CopyIcon}
               disabled={busy}
               onclick={() => onCopy(alias.address)}
             />
             <IconButton
               label="Fill into the page"
-              icon={fillIcon}
+              icon={TextCursorInputIcon}
               disabled={busy}
               onclick={() => onFill(alias.address)}
             />

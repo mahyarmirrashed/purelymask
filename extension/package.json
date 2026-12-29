@@ -11,8 +11,7 @@
     "check": "svelte-check --tsconfig ./tsconfig.app.json && tsc -p tsconfig.node.json"
   },
   "devDependencies": {
-    "@iconify-icons/lucide": "^2.0.45",
-    "@iconify/svelte": "^5.2.5",
+    "@lucide/svelte": "^1.96.0",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@tailwindcss/vite": "^4.3.5",
     "@tsconfig/svelte": "^5.0.9",

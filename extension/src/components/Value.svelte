@@ -1,6 +1,6 @@
 <script lang="ts">
   import IconButton from "./IconButton.svelte";
-  import copyIcon from "@iconify-icons/lucide/copy";
+  import CopyIcon from "@lucide/svelte/icons/copy";
 
   type Props = {
     value: string;
@@ -13,5 +13,5 @@
 
 <div class="flex items-center justify-between gap-3">
   <p class="min-w-0 truncate text-sm select-none" title={value}>{value}</p>
-  <IconButton label={copyLabel} icon={copyIcon} onclick={onCopy} />
+  <IconButton label={copyLabel} icon={CopyIcon} onclick={onCopy} />
 </div>
