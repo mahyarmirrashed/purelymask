@@ -1,4 +1,3 @@
-import type { Session } from "./messages";
 import { challengeOf, randomString } from "./pkce";
 import { httpStatus } from "./status";
 import {
@@ -7,6 +6,7 @@ import {
   type Settings,
   type Token,
 } from "./storage";
+import type { Session } from "./types";
 
 const expiryMarginMilliseconds = 30_000;
 

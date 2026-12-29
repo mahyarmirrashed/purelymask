@@ -1,12 +1,7 @@
 <script lang="ts">
   import IconButton from "./components/IconButton.svelte";
-  import type {
-    Alias,
-    CreateAliasParameters,
-    Message,
-    Reply,
-    Session,
-  } from "./lib/messages";
+  import type { Message, Reply } from "./lib/messages";
+  import type { Alias, CreateAliasParameters, Session } from "./lib/types";
   import AliasList from "./views/AliasList.svelte";
   import CreateAlias from "./views/CreateAlias.svelte";
   import Settings from "./views/Settings.svelte";

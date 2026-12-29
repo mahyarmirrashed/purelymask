@@ -3,7 +3,7 @@
   import Button from "../components/Button.svelte";
   import Hint from "../components/Hint.svelte";
   import IconButton from "../components/IconButton.svelte";
-  import type { Alias } from "../lib/messages";
+  import type { Alias } from "../lib/types";
   import copyIcon from "@iconify-icons/lucide/copy";
   import fillIcon from "@iconify-icons/lucide/text-cursor-input";
 

@@ -2,7 +2,7 @@
   import Actions from "../components/Actions.svelte";
   import Button from "../components/Button.svelte";
   import Label from "../components/Label.svelte";
-  import type { CreateAliasParameters } from "../lib/messages";
+  import type { CreateAliasParameters } from "../lib/types";
 
   type Props = {
     form: CreateAliasParameters;

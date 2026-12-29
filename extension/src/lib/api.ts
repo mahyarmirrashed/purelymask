@@ -1,6 +1,6 @@
 import { accessToken } from "./auth";
-import type { Alias, CreateAliasParameters } from "./messages";
 import { loadSettings } from "./storage";
+import type { Alias, CreateAliasParameters } from "./types";
 
 export async function getDefaultDestination(): Promise<string> {
   const me = await request<{ defaultDestination: string }>("GET", "/v1/me");
