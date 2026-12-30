@@ -26,9 +26,9 @@
   let domains = $state<string[]>([]);
   let defaultDestination = $state("");
   let form = $state<CreateAliasParameters>({
-    site: "",
     domain: "",
     mode: "site",
+    site: "",
     destination: "",
     note: "",
   });
