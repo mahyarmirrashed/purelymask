@@ -23,7 +23,6 @@
             go
             golangci-lint
             lefthook
-            prettier
             nodejs-slim_22
             pnpm
           ];
