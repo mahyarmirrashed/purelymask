@@ -1,5 +1,19 @@
 {
   "proseWrap": "always",
   "importOrderCaseInsensitive": true,
-  "plugins": ["prettier-plugin-svelte", "@trivago/prettier-plugin-sort-imports"]
+  "plugins": [
+    "prettier-plugin-svelte",
+    "@trivago/prettier-plugin-sort-imports",
+    "prettier-plugin-tailwindcss"
+  ],
+  "overrides": [
+    {
+      "files": "dashboard/**",
+      "options": { "tailwindStylesheet": "./dashboard/src/routes/layout.css" }
+    },
+    {
+      "files": "extension/**",
+      "options": { "tailwindStylesheet": "./extension/src/app.css" }
+    }
+  ]
 }
