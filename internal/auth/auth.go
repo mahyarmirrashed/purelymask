@@ -14,7 +14,10 @@ import (
 	"github.com/mahyarmirrashed/purelymask/internal/store"
 )
 
-var ErrUnauthenticated = errors.New("unauthenticated")
+var (
+	ErrDisabled        = errors.New("account is disabled")
+	ErrUnauthenticated = errors.New("unauthenticated")
+)
 
 type UserStore interface {
 	CreateUser(ctx context.Context, issuer, subject string) (store.User, error)
@@ -56,6 +59,10 @@ func (a *Authenticator) Authenticate(ctx context.Context, accessToken string) (s
 	user, err := a.findOrCreateUser(ctx, token.Issuer, token.Subject)
 	if err != nil {
 		return store.User{}, err
+	}
+
+	if user.State == store.StateDisabled {
+		return store.User{}, ErrDisabled
 	}
 
 	if user.Username == "" {

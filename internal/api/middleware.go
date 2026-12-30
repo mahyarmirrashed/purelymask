@@ -24,6 +24,9 @@ func (s *server) authenticate(next http.Handler) http.Handler {
 		if errors.Is(err, auth.ErrUnauthenticated) {
 			writeUnauthenticated(w)
 			return
+		} else if errors.Is(err, auth.ErrDisabled) {
+			writeError(w, http.StatusForbidden, "your account is disabled")
+			return
 		} else if err != nil {
 			s.writeInternalError(w, r, err)
 			return

@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/mahyarmirrashed/purelymask/internal/purelymail"
@@ -253,6 +254,42 @@ func (s *Service) deactivate(ctx context.Context, alias store.Alias) (store.Alia
 	}
 
 	return s.store.DisableAlias(ctx, alias.ID)
+}
+
+func (s *Service) disableAliases(ctx context.Context, aliases []store.Alias) error {
+	for _, alias := range aliases {
+		switch alias.State {
+		case store.StatePending:
+			// A pending alias has no stored rule id, so look its rule up by address
+			ruleID, err := s.purelymail.FindRoutingRuleID(ctx, alias.Domain, alias.LocalPart)
+
+			switch {
+			case err == nil:
+				err = s.purelymail.DeleteRoutingRule(ctx, ruleID)
+				if err != nil {
+					return fmt.Errorf("delete routing rule of alias %d: %w", alias.ID, err)
+				}
+			case errors.Is(err, purelymail.ErrRuleNotFound):
+				// no rule, nothing to delete
+			default:
+				return fmt.Errorf("find routing rule of alias %d: %w", alias.ID, err)
+			}
+
+			_, err = s.store.DisableAlias(ctx, alias.ID)
+			if err != nil {
+				return err
+			}
+		case store.StateEnabled:
+			_, err := s.deactivate(ctx, alias)
+			if err != nil {
+				return err
+			}
+		case store.StateDisabled, store.StateDeleted:
+			// no rule to remove
+		}
+	}
+
+	return nil
 }
 
 func (s *Service) findAliasUserMayManage(ctx context.Context, user store.User, aliasID int64) (store.Alias, error) {

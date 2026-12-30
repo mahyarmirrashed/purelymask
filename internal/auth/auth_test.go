@@ -97,6 +97,7 @@ func TestAuthenticateCreatesTheFirstUserAsAdmin(t *testing.T) {
 		Issuer:    issuer.url,
 		Subject:   exampleSubject,
 		Role:      store.RoleAdmin,
+		State:     store.StateEnabled,
 		CreatedAt: got.CreatedAt,
 	}
 	if got != want {
@@ -123,6 +124,43 @@ func TestAuthenticateCreatesLaterUsersAsUsers(t *testing.T) {
 
 	if got.Role != store.RoleUser {
 		t.Errorf("role = %q, want %q", got.Role, store.RoleUser)
+	}
+}
+
+func TestAuthenticateRejectsADisabledUser(t *testing.T) {
+	issuer := newFakeIssuer(t)
+	testStore := newTestStore(t)
+	authenticator := newAuthenticator(t, testStore, issuer)
+
+	_, err := testStore.CreateUser(t.Context(), issuer.url, exampleSubject)
+	if err != nil {
+		t.Fatalf("create admin: %v", err)
+	}
+
+	disabled, err := testStore.CreateUser(t.Context(), issuer.url, "bob")
+	if err != nil {
+		t.Fatalf("create user: %v", err)
+	}
+
+	_, err = testStore.DisableUser(t.Context(), disabled.ID)
+	if err != nil {
+		t.Fatalf("disable user: %v", err)
+	}
+
+	claims := issuer.claims()
+	claims["sub"] = "bob"
+
+	_, err = authenticator.Authenticate(t.Context(), issuer.sign(t, claims))
+	if !errors.Is(err, auth.ErrDisabled) {
+		t.Errorf("error = %v, want %v", err, auth.ErrDisabled)
+	}
+
+	if errors.Is(err, auth.ErrUnauthenticated) {
+		t.Errorf("error = %v, want it to differ from %v", err, auth.ErrUnauthenticated)
+	}
+
+	if got := issuer.userInfoCalls.Load(); got != 0 {
+		t.Errorf("the provider was asked %d times, want 0 for a disabled user", got)
 	}
 }
 

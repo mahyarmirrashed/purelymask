@@ -10,6 +10,7 @@ import (
 )
 
 var (
+	ErrDisableAdmin     = fmt.Errorf("the admin cannot be disabled: %w", ErrInvalid)
 	ErrForbidden        = errors.New("forbidden")
 	ErrInvalid          = errors.New("invalid input")
 	ErrNoApprovedDomain = fmt.Errorf("no approved domain: %w", ErrInvalid)
@@ -23,8 +24,11 @@ type Store interface {
 	DeleteAlias(ctx context.Context, aliasID int64) (store.Alias, error)
 	DeleteApprovedDomain(ctx context.Context, name string) error
 	DisableAlias(ctx context.Context, aliasID int64) (store.Alias, error)
+	DisableUser(ctx context.Context, userID int64) (store.User, error)
 	EnableAlias(ctx context.Context, aliasID, routingRuleID int64) (store.Alias, error)
+	EnableUser(ctx context.Context, userID int64) (store.User, error)
 	FindAliasByID(ctx context.Context, aliasID int64) (store.Alias, error)
+	FindUserByID(ctx context.Context, userID int64) (store.User, error)
 	ListAliases(ctx context.Context, ownerID int64, filter store.AliasFilter) ([]store.Alias, error)
 	ListAllAliases(ctx context.Context, filter store.AliasFilter) ([]store.Alias, error)
 	ListApprovedDomains(ctx context.Context) ([]string, error)

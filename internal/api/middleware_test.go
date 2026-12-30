@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/mahyarmirrashed/purelymask/internal/auth"
 	"github.com/mahyarmirrashed/purelymask/internal/store"
 )
 
@@ -34,6 +35,22 @@ func TestAuthenticateRejectsARequestWithoutAValidBearerToken(t *testing.T) {
 				t.Errorf("WWW-Authenticate = %q, want %q", got, "Bearer")
 			}
 		})
+	}
+}
+
+func TestAuthenticateAnswersADisabledUserWithForbidden(t *testing.T) {
+	authenticator := &fakeAuthenticator{err: auth.ErrDisabled}
+	fake := &fakeService{}
+	handler := newRouter(authenticator, fake)
+
+	recorder := serve(handler, http.MethodGet, "/v1/me", aliceAuthorization, "")
+
+	if recorder.Code != http.StatusForbidden {
+		t.Errorf("status = %d, want %d", recorder.Code, http.StatusForbidden)
+	}
+
+	if fake.calls != 0 {
+		t.Errorf("service was called %d times, want none", fake.calls)
 	}
 }
 

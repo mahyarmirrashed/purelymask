@@ -66,6 +66,7 @@ type fakeService struct {
 	alias             store.Alias
 	aliases           []store.Alias
 	aliasesWithOwners []service.AliasWithOwner
+	users             []store.User
 	err               error
 
 	calls          int
@@ -75,6 +76,7 @@ type fakeService struct {
 	gotParams      service.CreateParams
 	gotFilter      store.AliasFilter
 	gotAliasID     int64
+	gotUserID      int64
 	gotNote        string
 }
 
@@ -127,12 +129,28 @@ func (f *fakeService) DisableAlias(_ context.Context, user store.User, aliasID i
 	return f.alias, f.err
 }
 
+func (f *fakeService) DisableUser(_ context.Context, user store.User, userID int64) error {
+	f.calls++
+	f.gotUser = user
+	f.gotUserID = userID
+
+	return f.err
+}
+
 func (f *fakeService) EnableAlias(_ context.Context, user store.User, aliasID int64) (store.Alias, error) {
 	f.calls++
 	f.gotUser = user
 	f.gotAliasID = aliasID
 
 	return f.alias, f.err
+}
+
+func (f *fakeService) EnableUser(_ context.Context, user store.User, userID int64) error {
+	f.calls++
+	f.gotUser = user
+	f.gotUserID = userID
+
+	return f.err
 }
 
 func (f *fakeService) ListAliases(
@@ -165,6 +183,13 @@ func (f *fakeService) ListAllDomains(_ context.Context, user store.User) ([]stri
 	f.gotUser = user
 
 	return f.allDomains, f.err
+}
+
+func (f *fakeService) ListUsers(_ context.Context, user store.User) ([]store.User, error) {
+	f.calls++
+	f.gotUser = user
+
+	return f.users, f.err
 }
 
 func (f *fakeService) Reconcile(context.Context) ([]store.Alias, error) {

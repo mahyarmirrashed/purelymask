@@ -23,11 +23,14 @@ type Service interface {
 	CreateAlias(ctx context.Context, user store.User, params service.CreateParams) (store.Alias, error)
 	DeleteAlias(ctx context.Context, user store.User, aliasID int64) (store.Alias, error)
 	DisableAlias(ctx context.Context, user store.User, aliasID int64) (store.Alias, error)
+	DisableUser(ctx context.Context, user store.User, userID int64) error
 	EnableAlias(ctx context.Context, user store.User, aliasID int64) (store.Alias, error)
+	EnableUser(ctx context.Context, user store.User, userID int64) error
 	ListAliases(ctx context.Context, user store.User, filter store.AliasFilter) ([]store.Alias, error)
 	ListAllAliases(ctx context.Context, user store.User) ([]service.AliasWithOwner, error)
 	ListDomains(ctx context.Context) ([]string, error)
 	ListAllDomains(ctx context.Context, user store.User) ([]string, error)
+	ListUsers(ctx context.Context, user store.User) ([]store.User, error)
 	Reconcile(ctx context.Context) ([]store.Alias, error)
 	UnapproveDomain(ctx context.Context, user store.User, domain string) error
 	UpdateAliasNote(ctx context.Context, user store.User, aliasID int64, note string) (store.Alias, error)
@@ -64,6 +67,9 @@ func NewRouter(
 
 		v1.Get("/admin/aliases", s.handleListAllAliases)
 		v1.Get("/admin/domains", s.handleListAllDomains)
+		v1.Get("/admin/users", s.handleListUsers)
+		v1.Post("/admin/users/{id}/disable", s.handleDisableUser)
+		v1.Post("/admin/users/{id}/enable", s.handleEnableUser)
 
 		v1.Get("/aliases", s.handleListAliases)
 		v1.Post("/aliases", s.handleCreateAlias)

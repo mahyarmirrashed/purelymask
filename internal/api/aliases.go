@@ -73,7 +73,7 @@ func (s *server) handleCreateAlias(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) handleDeleteAlias(w http.ResponseWriter, r *http.Request) {
-	aliasID, err := aliasIDOf(r)
+	aliasID, err := idOf(r)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, "invalid alias id")
 		return
@@ -89,7 +89,7 @@ func (s *server) handleDeleteAlias(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) handleDisableAlias(w http.ResponseWriter, r *http.Request) {
-	aliasID, err := aliasIDOf(r)
+	aliasID, err := idOf(r)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, "invalid alias id")
 		return
@@ -105,7 +105,7 @@ func (s *server) handleDisableAlias(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) handleEnableAlias(w http.ResponseWriter, r *http.Request) {
-	aliasID, err := aliasIDOf(r)
+	aliasID, err := idOf(r)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, "invalid alias id")
 		return
@@ -168,7 +168,7 @@ func (s *server) handleListAllAliases(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) handleUpdateAliasNote(w http.ResponseWriter, r *http.Request) {
-	aliasID, err := aliasIDOf(r)
+	aliasID, err := idOf(r)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, "invalid alias id")
 		return
@@ -193,17 +193,17 @@ func (s *server) handleUpdateAliasNote(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, newAliasResponse(alias))
 }
 
-func aliasIDOf(r *http.Request) (int64, error) {
-	aliasID, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+func idOf(r *http.Request) (int64, error) {
+	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
 	if err != nil {
 		return 0, err
 	}
 
-	if aliasID < 1 {
-		return 0, errors.New("alias id must be positive")
+	if id < 1 {
+		return 0, errors.New("id must be positive")
 	}
 
-	return aliasID, nil
+	return id, nil
 }
 
 func newAliasResponse(alias store.Alias) aliasResponse {

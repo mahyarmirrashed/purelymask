@@ -2,12 +2,10 @@ package service
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"slices"
 	"strings"
 
-	"github.com/mahyarmirrashed/purelymask/internal/purelymail"
 	"github.com/mahyarmirrashed/purelymask/internal/store"
 )
 
@@ -60,36 +58,9 @@ func (s *Service) UnapproveDomain(ctx context.Context, user store.User, domain s
 	}
 
 	// Disable every alias that has a rule, so no rule outlives its approval
-	for _, alias := range aliases {
-		switch alias.State {
-		case store.StatePending:
-			// A pending alias has no stored rule id, so look its rule up by address
-			ruleID, err := s.purelymail.FindRoutingRuleID(ctx, alias.Domain, alias.LocalPart)
-
-			switch {
-			case err == nil:
-				err = s.purelymail.DeleteRoutingRule(ctx, ruleID)
-				if err != nil {
-					return fmt.Errorf("delete routing rule of alias %d: %w", alias.ID, err)
-				}
-			case errors.Is(err, purelymail.ErrRuleNotFound):
-				// no rule, nothing to delete
-			default:
-				return fmt.Errorf("find routing rule of alias %d: %w", alias.ID, err)
-			}
-
-			_, err = s.store.DisableAlias(ctx, alias.ID)
-			if err != nil {
-				return err
-			}
-		case store.StateEnabled:
-			_, err = s.deactivate(ctx, alias)
-			if err != nil {
-				return err
-			}
-		case store.StateDisabled, store.StateDeleted:
-			// no rule to remove
-		}
+	err = s.disableAliases(ctx, aliases)
+	if err != nil {
+		return err
 	}
 
 	return s.store.DeleteApprovedDomain(ctx, domain)

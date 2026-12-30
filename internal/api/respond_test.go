@@ -20,6 +20,7 @@ func TestServiceErrorsMapToStatuses(t *testing.T) {
 		{"invalid", service.ErrInvalid, http.StatusBadRequest},
 		{"no destination", service.ErrNoDestination, http.StatusBadRequest},
 		{"no approved domain", service.ErrNoApprovedDomain, http.StatusBadRequest},
+		{"disable admin", service.ErrDisableAdmin, http.StatusBadRequest},
 		{"forbidden", service.ErrForbidden, http.StatusForbidden},
 		{"not found", store.ErrNotFound, http.StatusNotFound},
 		{"wrong state", service.ErrState, http.StatusConflict},
@@ -45,7 +46,12 @@ func TestServiceErrorsMapToStatuses(t *testing.T) {
 func TestInvalidInputErrorsHaveDistinctMessages(t *testing.T) {
 	seen := map[string]bool{}
 
-	for _, err := range []error{service.ErrInvalid, service.ErrNoDestination, service.ErrNoApprovedDomain} {
+	for _, err := range []error{
+		service.ErrInvalid,
+		service.ErrNoDestination,
+		service.ErrNoApprovedDomain,
+		service.ErrDisableAdmin,
+	} {
 		handler := newRouterWithAlice(&fakeService{err: err})
 
 		body := `{"defaultDestination":"` + otherDestination + `"}`

@@ -44,6 +44,7 @@ func TestUserKeepsSpecialCharacters(t *testing.T) {
 				Issuer:             tt.value,
 				Subject:            tt.value,
 				Role:               store.RoleAdmin,
+				State:              store.StateEnabled,
 				DefaultDestination: tt.value,
 				CreatedAt:          created.CreatedAt,
 			}

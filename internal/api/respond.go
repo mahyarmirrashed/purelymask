@@ -40,6 +40,8 @@ func (s *server) writeServiceError(w http.ResponseWriter, r *http.Request, err e
 		writeError(w, http.StatusBadRequest, "no destination: pass one or set a default")
 	case errors.Is(err, service.ErrNoApprovedDomain):
 		writeError(w, http.StatusBadRequest, "no approved domain")
+	case errors.Is(err, service.ErrDisableAdmin):
+		writeError(w, http.StatusBadRequest, "the admin cannot be disabled")
 	case errors.Is(err, service.ErrInvalid):
 		writeError(w, http.StatusBadRequest, "invalid input")
 	case errors.Is(err, service.ErrForbidden):

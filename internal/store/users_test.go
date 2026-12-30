@@ -23,6 +23,7 @@ func TestCreateUserMakesFirstUserAdmin(t *testing.T) {
 		Issuer:    exampleIssuer,
 		Subject:   exampleName,
 		Role:      store.RoleAdmin,
+		State:     store.StateEnabled,
 		CreatedAt: got.CreatedAt,
 	}
 	if got != want {
@@ -297,6 +298,174 @@ func TestUpdateUserUsernameRejectsAnotherUsername(t *testing.T) {
 	if got.Username != exampleUsername {
 		t.Errorf("username = %q, want %q", got.Username, exampleUsername)
 	}
+}
+
+func TestFindUserByIDAmongNoUsers(t *testing.T) {
+	testStore := newTestStore(t)
+
+	_, err := testStore.FindUserByID(t.Context(), 1)
+	if !errors.Is(err, store.ErrNotFound) {
+		t.Errorf("error = %v, want ErrNotFound", err)
+	}
+}
+
+func TestFindUserByIDAmongSeveralUsers(t *testing.T) {
+	testStore := newTestStore(t)
+
+	tests := []struct {
+		name string
+		want store.User
+	}{
+		{"alice", createTestUser(t, testStore, exampleName)},
+		{"bob", createTestUser(t, testStore, "bob")},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := testStore.FindUserByID(t.Context(), tt.want.ID)
+			if err != nil {
+				t.Fatalf("find user by id: %v", err)
+			}
+
+			if got != tt.want {
+				t.Errorf("got %+v, want %+v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestFindUserByIDAmongUsersWithoutThatID(t *testing.T) {
+	testStore := newTestStore(t)
+	createTestUser(t, testStore, exampleName)
+
+	_, err := testStore.FindUserByID(t.Context(), 999)
+	if !errors.Is(err, store.ErrNotFound) {
+		t.Errorf("error = %v, want ErrNotFound", err)
+	}
+}
+
+func TestDisableUser(t *testing.T) {
+	testStore := newTestStore(t)
+	createTestUser(t, testStore, exampleName)
+	created := createTestUser(t, testStore, "bob")
+
+	got, err := testStore.DisableUser(t.Context(), created.ID)
+	if err != nil {
+		t.Fatalf("disable user: %v", err)
+	}
+
+	want := created
+	want.State = store.StateDisabled
+
+	if got != want {
+		t.Errorf("got %+v, want %+v", got, want)
+	}
+}
+
+func TestDisableUserAmongNoUsers(t *testing.T) {
+	testStore := newTestStore(t)
+
+	_, err := testStore.DisableUser(t.Context(), 999)
+	if !errors.Is(err, store.ErrNotFound) {
+		t.Errorf("error = %v, want ErrNotFound", err)
+	}
+}
+
+func TestDisableUserTwice(t *testing.T) {
+	testStore := newTestStore(t)
+	createTestUser(t, testStore, exampleName)
+	created := createTestUser(t, testStore, "bob")
+
+	disableTestUser(t, testStore, created.ID)
+
+	_, err := testStore.DisableUser(t.Context(), created.ID)
+	if err != nil {
+		t.Errorf("disable user again: %v", err)
+	}
+}
+
+func TestDisableUserLeavesOtherUsersUnchanged(t *testing.T) {
+	testStore := newTestStore(t)
+	createTestUser(t, testStore, exampleName)
+	target := createTestUser(t, testStore, "bob")
+	other := createTestUser(t, testStore, "carol")
+
+	disableTestUser(t, testStore, target.ID)
+
+	got, err := testStore.FindUserByID(t.Context(), other.ID)
+	if err != nil {
+		t.Fatalf("find user by id: %v", err)
+	}
+
+	if got != other {
+		t.Errorf("got %+v, want %+v", got, other)
+	}
+}
+
+func TestDisableUserRejectsTheAdmin(t *testing.T) {
+	testStore := newTestStore(t)
+	admin := createTestUser(t, testStore, exampleName)
+
+	_, err := testStore.DisableUser(t.Context(), admin.ID)
+	if err == nil {
+		t.Fatal("error = nil, want the admin to be refused")
+	}
+
+	got, err := testStore.FindUserByID(t.Context(), admin.ID)
+	if err != nil {
+		t.Fatalf("find user by id: %v", err)
+	}
+
+	if got != admin {
+		t.Errorf("got %+v, want %+v", got, admin)
+	}
+}
+
+func TestEnableUser(t *testing.T) {
+	testStore := newTestStore(t)
+	createTestUser(t, testStore, exampleName)
+	created := createTestUser(t, testStore, "bob")
+
+	disableTestUser(t, testStore, created.ID)
+
+	got, err := testStore.EnableUser(t.Context(), created.ID)
+	if err != nil {
+		t.Fatalf("enable user: %v", err)
+	}
+
+	if got != created {
+		t.Errorf("got %+v, want %+v", got, created)
+	}
+}
+
+func TestEnableUserAmongNoUsers(t *testing.T) {
+	testStore := newTestStore(t)
+
+	_, err := testStore.EnableUser(t.Context(), 999)
+	if !errors.Is(err, store.ErrNotFound) {
+		t.Errorf("error = %v, want ErrNotFound", err)
+	}
+}
+
+func TestEnableUserAlreadyEnabled(t *testing.T) {
+	testStore := newTestStore(t)
+	created := createTestUser(t, testStore, exampleName)
+
+	_, err := testStore.EnableUser(t.Context(), created.ID)
+	if err != nil {
+		t.Errorf("enable user: %v", err)
+	}
+}
+
+func disableTestUser(t *testing.T, testStore *store.Store, userID int64) store.User {
+	t.Helper()
+
+	user, err := testStore.DisableUser(t.Context(), userID)
+	if err != nil {
+		t.Fatalf("disable user %d: %v", userID, err)
+	}
+
+	return user
 }
 
 func createTestUser(t *testing.T, testStore *store.Store, name string) store.User {
