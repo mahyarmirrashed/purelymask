@@ -16,9 +16,10 @@ type Options struct {
 
 func New(options Options) *cli.Command {
 	return &cli.Command{
-		Name:    "purelymask",
-		Usage:   "create disposable email masks",
-		Version: version.Version,
+		Name:                  "purelymask",
+		Usage:                 "create disposable email masks",
+		Version:               version.Version,
+		EnableShellCompletion: true,
 		Commands: []*cli.Command{
 			{
 				Name: "aliases",
