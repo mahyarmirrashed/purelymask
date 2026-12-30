@@ -123,7 +123,7 @@ func (c *client) do(ctx context.Context, method, path string, requestBody, resul
 			message = http.StatusText(response.StatusCode)
 		}
 
-		return fmt.Errorf("%s (status %d)", message, response.StatusCode)
+		return errors.New(message)
 	}
 
 	if result == nil {
