@@ -64,13 +64,17 @@ func listUsers(ctx context.Context, cmd *cli.Command, options Options) error {
 	table := tabwriter.NewWriter(cmd.Root().Writer, 0, 0, columnPadding, ' ', 0)
 
 	for _, user := range users {
-		username := user.Username
-		if username == "" {
-			username = fmt.Sprintf("user %d", user.ID)
-		}
-
-		_, _ = fmt.Fprintf(table, "%d\t%s\t%s\t%s\n", user.ID, username, user.Role, user.State)
+		_, _ = fmt.Fprintf(table, "%d\t%s\t%s\t%s\n",
+			user.ID, userLabel(user.Username, user.ID), user.Role, user.State)
 	}
 
 	return table.Flush()
+}
+
+func userLabel(username string, id int64) string {
+	if username == "" {
+		return fmt.Sprintf("user %d", id)
+	}
+
+	return username
 }

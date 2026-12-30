@@ -8,6 +8,8 @@ import (
 	"github.com/urfave/cli/v3"
 )
 
+const adminRole = "admin"
+
 type meResponse struct {
 	Role               string `json:"role"`
 	DefaultDestination string `json:"defaultDestination"`

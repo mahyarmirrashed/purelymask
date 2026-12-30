@@ -26,6 +26,7 @@ func TestListPrintsOneLinePerAlias(t *testing.T) {
 				{"id": 8, "address": "quietotter4k@example.org", "state": "disabled", "site": "", "note": ""},
 			}
 			apiServer := newFakeAPIServer(t, exampleAccessToken)
+			respondToMe(apiServer, "user")
 			apiServer.respond("GET /v1/aliases", http.StatusOK, aliases)
 			path := createConfigFile(t, apiServer.URL, "", exampleToken())
 
@@ -48,7 +49,8 @@ func TestListLeavesOutDeletedAliasesWithoutShowDeleted(t *testing.T) {
 		{"id": 3, "address": "gone1234@example.com", "state": "deleted", "site": "", "note": ""},
 	}
 	apiServer := newFakeAPIServer(t, exampleAccessToken)
-	respondToListByState(apiServer, current, deleted)
+	respondToMe(apiServer, "user")
+	respondToListByState(apiServer, "GET /v1/aliases", current, deleted)
 	path := createConfigFile(t, apiServer.URL, "", exampleToken())
 
 	output := mustRunCommand(t, cli.Options{ConfigPath: path}, "aliases", "list")
@@ -58,8 +60,8 @@ func TestListLeavesOutDeletedAliasesWithoutShowDeleted(t *testing.T) {
 		t.Errorf("output = %q, want %q", got, want)
 	}
 
-	if got := apiServer.requestCount(); got != 1 {
-		t.Errorf("requests = %d, want 1", got)
+	if got := apiServer.requestCount(); got != 2 {
+		t.Errorf("requests = %d, want 2, the role and the aliases", got)
 	}
 }
 
@@ -83,7 +85,8 @@ func TestListPrintsDeletedAliasesInIdOrderWithShowDeleted(t *testing.T) {
 				{"id": 8, "address": "gone5678@example.com", "state": "deleted", "site": "", "note": ""},
 			}
 			apiServer := newFakeAPIServer(t, exampleAccessToken)
-			respondToListByState(apiServer, current, deleted)
+			respondToMe(apiServer, "user")
+			respondToListByState(apiServer, "GET /v1/aliases", current, deleted)
 			path := createConfigFile(t, apiServer.URL, "", exampleToken())
 
 			output := mustRunCommand(t, cli.Options{ConfigPath: path}, tt.arguments...)
@@ -96,8 +99,8 @@ func TestListPrintsDeletedAliasesInIdOrderWithShowDeleted(t *testing.T) {
 				t.Errorf("output = %q, want %q", got, want)
 			}
 
-			if got := apiServer.requestCount(); got != 2 {
-				t.Errorf("requests = %d, want 2", got)
+			if got := apiServer.requestCount(); got != 3 {
+				t.Errorf("requests = %d, want 3, the role and the two lists", got)
 			}
 		})
 	}
@@ -105,6 +108,7 @@ func TestListPrintsDeletedAliasesInIdOrderWithShowDeleted(t *testing.T) {
 
 func TestListPrintsNothingWhenShowDeletedFailsToFindTheDeletedAliases(t *testing.T) {
 	apiServer := newFakeAPIServer(t, exampleAccessToken)
+	respondToMe(apiServer, "user")
 	apiServer.mux.HandleFunc("GET /v1/aliases", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Query().Get("state") == "deleted" {
 			w.WriteHeader(http.StatusInternalServerError)
@@ -127,8 +131,55 @@ func TestListPrintsNothingWhenShowDeletedFailsToFindTheDeletedAliases(t *testing
 	}
 }
 
+func TestListShowsEveryUsersAliasesWithTheirOwnersToAnAdmin(t *testing.T) {
+	aliases := []map[string]any{
+		{
+			"id": 7, "address": "x7k2q9m4@example.com", "state": "enabled", "site": "github.com", "note": "newsletters",
+			"ownerId": 1, "ownerUsername": "alice.smith",
+		},
+		{
+			"id": 8, "address": "quietotter4k@example.org", "state": "disabled", "site": "", "note": "",
+			"ownerId": 3, "ownerUsername": "",
+		},
+	}
+	apiServer := newFakeAPIServer(t, exampleAccessToken)
+	respondToMe(apiServer, "admin")
+	apiServer.respond("GET /v1/admin/aliases", http.StatusOK, aliases)
+	path := createConfigFile(t, apiServer.URL, "", exampleToken())
+
+	output := mustRunCommand(t, cli.Options{ConfigPath: path}, "aliases", "list")
+
+	want := "7  alice.smith  x7k2q9m4@example.com      enabled   github.com  newsletters\n" +
+		"8  user 3       quietotter4k@example.org  disabled\n"
+	if got := trimLineEnds(output.stdout); got != want {
+		t.Errorf("output = %q, want %q", got, want)
+	}
+}
+
+func TestListPrintsDeletedAliasesOfEveryUserToAnAdminWithShowDeleted(t *testing.T) {
+	current := []map[string]any{
+		{"id": 7, "address": "x7k2q9m4@example.com", "state": "enabled", "ownerId": 1, "ownerUsername": "alice"},
+	}
+	deleted := []map[string]any{
+		{"id": 3, "address": "gone1234@example.com", "state": "deleted", "ownerId": 2, "ownerUsername": "bob"},
+	}
+	apiServer := newFakeAPIServer(t, exampleAccessToken)
+	respondToMe(apiServer, "admin")
+	respondToListByState(apiServer, "GET /v1/admin/aliases", current, deleted)
+	path := createConfigFile(t, apiServer.URL, "", exampleToken())
+
+	output := mustRunCommand(t, cli.Options{ConfigPath: path}, "aliases", "list", "--show-deleted")
+
+	want := "3  bob    gone1234@example.com  deleted\n" +
+		"7  alice  x7k2q9m4@example.com  enabled\n"
+	if got := trimLineEnds(output.stdout); got != want {
+		t.Errorf("output = %q, want %q", got, want)
+	}
+}
+
 func TestListPrintsNothingWhenThereAreNoAliases(t *testing.T) {
 	apiServer := newFakeAPIServer(t, exampleAccessToken)
+	respondToMe(apiServer, "user")
 	apiServer.respond("GET /v1/aliases", http.StatusOK, []map[string]any{})
 	path := createConfigFile(t, apiServer.URL, "", exampleToken())
 
@@ -159,6 +210,7 @@ func TestListRequiresLoginAfterLogout(t *testing.T) {
 
 func TestListReportsTheMessageOfAServerError(t *testing.T) {
 	apiServer := newFakeAPIServer(t, exampleAccessToken)
+	respondToMe(apiServer, "user")
 	apiServer.respond("GET /v1/aliases", http.StatusInternalServerError, map[string]string{"error": "internal error"})
 	path := createConfigFile(t, apiServer.URL, "", exampleToken())
 
@@ -171,6 +223,7 @@ func TestListReportsTheMessageOfAServerError(t *testing.T) {
 func TestListRefreshesAnExpiredAccessTokenAndSavesTheNewTokens(t *testing.T) {
 	identityProvider := newFakeIdentityProvider(t, "")
 	apiServer := newFakeAPIServer(t, refreshedAccessToken)
+	respondToMe(apiServer, "user")
 	apiServer.respond("GET /v1/aliases", http.StatusOK, []map[string]any{})
 	path := createConfigFile(t, apiServer.URL, identityProvider.URL+"/token", exampleExpiredToken())
 
@@ -214,8 +267,8 @@ func trimLineEnds(text string) string {
 	return strings.Join(lines, "\n")
 }
 
-func respondToListByState(apiServer *fakeAPIServer, currentAliases, deletedAliases []map[string]any) {
-	apiServer.mux.HandleFunc("GET /v1/aliases", func(w http.ResponseWriter, r *http.Request) {
+func respondToListByState(apiServer *fakeAPIServer, pattern string, currentAliases, deletedAliases []map[string]any) {
+	apiServer.mux.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Query().Get("state") == "deleted" {
 			writeJSON(w, deletedAliases)
 
@@ -224,4 +277,8 @@ func respondToListByState(apiServer *fakeAPIServer, currentAliases, deletedAlias
 
 		writeJSON(w, currentAliases)
 	})
+}
+
+func respondToMe(apiServer *fakeAPIServer, role string) {
+	apiServer.respond("GET /v1/me", http.StatusOK, map[string]any{"id": 1, "role": role, "defaultDestination": ""})
 }

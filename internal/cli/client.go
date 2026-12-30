@@ -24,6 +24,13 @@ type aliasResponse struct {
 	State   string `json:"state"`
 }
 
+type aliasWithOwnerResponse struct {
+	aliasResponse
+
+	OwnerID       int64  `json:"ownerId"`
+	OwnerUsername string `json:"ownerUsername"`
+}
+
 type client struct {
 	server      string
 	accessToken string
