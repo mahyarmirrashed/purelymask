@@ -30,8 +30,11 @@ func New(options Options) *cli.Command {
 					{
 						Name:      "delete",
 						Arguments: []cli.Argument{&cli.StringArg{Name: "id", Required: true}},
+						Flags: []cli.Flag{
+							&cli.BoolFlag{Name: "yes", Aliases: []string{"y"}, Usage: "delete without asking"},
+						},
 						Action: func(ctx context.Context, cmd *cli.Command) error {
-							return changeAlias(ctx, cmd, options, http.MethodDelete, "")
+							return deleteAlias(ctx, cmd, options)
 						},
 					},
 					{
@@ -104,8 +107,11 @@ func New(options Options) *cli.Command {
 					{
 						Name:      "unapprove",
 						Arguments: []cli.Argument{&cli.StringArg{Name: "name", Required: true}},
+						Flags: []cli.Flag{
+							&cli.BoolFlag{Name: "yes", Aliases: []string{"y"}, Usage: "unapprove without asking"},
+						},
 						Action: func(ctx context.Context, cmd *cli.Command) error {
-							return changeDomain(ctx, cmd, options, http.MethodDelete)
+							return unapproveDomain(ctx, cmd, options)
 						},
 						ShellComplete: func(ctx context.Context, cmd *cli.Command) {
 							completeApprovedDomains(ctx, cmd, options)

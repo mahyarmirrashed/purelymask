@@ -349,10 +349,15 @@ func newFakeLoginServer(t *testing.T, issuer string) *fakeAPIServer {
 }
 
 func runCommand(options cli.Options, arguments ...string) (commandOutput, error) {
+	return runCommandWithInput(options, "", arguments...)
+}
+
+func runCommandWithInput(options cli.Options, input string, arguments ...string) (commandOutput, error) {
 	app := cli.New(options)
 
 	var stdout, stderr bytes.Buffer
 
+	app.Reader = strings.NewReader(input)
 	app.Writer = &stdout
 	app.ErrWriter = &stderr
 

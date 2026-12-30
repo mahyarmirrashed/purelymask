@@ -2,6 +2,7 @@ package cli_test
 
 import (
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/mahyarmirrashed/purelymask/internal/cli"
@@ -41,7 +42,7 @@ func TestDomainsApproveAndUnapproveSendTheirRequestAndPrintNothing(t *testing.T)
 		route     string
 	}{
 		{"approve", []string{"domains", "approve", "example.com"}, "PUT /v1/domains/example.com"},
-		{"unapprove", []string{"domains", "unapprove", "example.com"}, "DELETE /v1/domains/example.com"},
+		{"unapprove", []string{"domains", "unapprove", "example.com", "--yes"}, "DELETE /v1/domains/example.com"},
 	}
 
 	for _, tt := range tests {
@@ -127,6 +128,77 @@ func TestDomainsCompletionPrintsNothingWhenThereIsNoLogin(t *testing.T) {
 
 	if output != (commandOutput{}) {
 		t.Errorf("output = %+v, want nothing", output)
+	}
+}
+
+func TestDomainsUnapproveAsksBeforeCallingTheServer(t *testing.T) {
+	tests := []struct {
+		name  string
+		input string
+	}{
+		{"no", "n\n"},
+		{"an empty line", "\n"},
+		{"no answer at all", ""},
+		{"something else", "maybe\n"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			apiServer := newFakeAPIServer(t, exampleAccessToken)
+			path := createConfigFile(t, apiServer.URL, "", exampleToken())
+
+			_, err := runCommandWithInput(cli.Options{ConfigPath: path}, tt.input, "domains", "unapprove", "example.com")
+			if err == nil {
+				t.Error("want an error, got nil")
+			}
+
+			if apiServer.requestCount() != 0 {
+				t.Errorf("server got %d requests, want none", apiServer.requestCount())
+			}
+		})
+	}
+}
+
+func TestDomainsUnapproveGoesOnWhenTheAnswerIsYes(t *testing.T) {
+	for _, input := range []string{"y\n", "YES\n"} {
+		t.Run(strings.TrimSpace(input), func(t *testing.T) {
+			apiServer := newFakeAPIServer(t, exampleAccessToken)
+			apiServer.respond("DELETE /v1/domains/example.com", http.StatusNoContent, map[string]any{})
+			path := createConfigFile(t, apiServer.URL, "", exampleToken())
+
+			output, err := runCommandWithInput(cli.Options{ConfigPath: path}, input, "domains", "unapprove", "example.com")
+			if err != nil {
+				t.Fatalf("run: %v", err)
+			}
+
+			if output.stdout != "" {
+				t.Errorf("stdout = %q, want nothing", output.stdout)
+			}
+
+			if apiServer.requestCount() != 1 {
+				t.Errorf("server got %d requests, want 1", apiServer.requestCount())
+			}
+		})
+	}
+}
+
+func TestDomainsUnapproveSkipsTheQuestionWithYes(t *testing.T) {
+	for _, flag := range []string{"--yes", "-y"} {
+		t.Run(flag, func(t *testing.T) {
+			apiServer := newFakeAPIServer(t, exampleAccessToken)
+			apiServer.respond("DELETE /v1/domains/example.com", http.StatusNoContent, map[string]any{})
+			path := createConfigFile(t, apiServer.URL, "", exampleToken())
+
+			output := mustRunCommand(t, cli.Options{ConfigPath: path}, "domains", "unapprove", "example.com", flag)
+
+			if output != (commandOutput{}) {
+				t.Errorf("output = %+v, want nothing, not even the question", output)
+			}
+
+			if apiServer.requestCount() != 1 {
+				t.Errorf("server got %d requests, want 1", apiServer.requestCount())
+			}
+		})
 	}
 }
 
