@@ -9,6 +9,15 @@ import type {
   User,
 } from "./types";
 
+export class RequestError extends Error {
+  status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
 export async function getMe(): Promise<Me> {
   return request<Me>("GET", "/v1/me");
 }
@@ -111,9 +120,7 @@ async function request<Result>(
   if (!response.ok) {
     const failure: { error?: string } = await response.json().catch(() => ({}));
 
-    throw new Error(
-      `${failure.error ?? "request failed"} (${response.status})`,
-    );
+    throw new RequestError(failure.error ?? "request failed", response.status);
   }
 
   if (response.status === httpStatus.noContent) {
