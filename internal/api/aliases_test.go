@@ -240,6 +240,33 @@ func TestListAllAliases(t *testing.T) {
 	}
 }
 
+func TestListAllAliasesPassesTheStateAsTheFilter(t *testing.T) {
+	fake := &fakeService{}
+	handler := newRouterWithAdmin(fake)
+
+	serve(handler, http.MethodGet, "/v1/admin/aliases?state=deleted", adminAuthorization, "")
+
+	want := store.AliasFilter{State: store.StateDeleted}
+	if fake.gotFilter != want {
+		t.Errorf("filter = %+v, want %+v", fake.gotFilter, want)
+	}
+}
+
+func TestListAllAliasesRejectsAStateTheServiceShouldNotSee(t *testing.T) {
+	fake := &fakeService{}
+	handler := newRouterWithAdmin(fake)
+
+	recorder := serve(handler, http.MethodGet, "/v1/admin/aliases?state=del%C3%A9ted", adminAuthorization, "")
+
+	if recorder.Code != http.StatusBadRequest {
+		t.Errorf("status = %d, want %d", recorder.Code, http.StatusBadRequest)
+	}
+
+	if fake.calls != 0 {
+		t.Errorf("service was called %d times, want none", fake.calls)
+	}
+}
+
 func TestListAllAliasesAnswersWithAnEmptyListAndNotNull(t *testing.T) {
 	handler := newRouterWithAdmin(&fakeService{})
 

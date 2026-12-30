@@ -165,9 +165,14 @@ func (f *fakeService) ListAliases(
 	return f.aliases, f.err
 }
 
-func (f *fakeService) ListAllAliases(_ context.Context, user store.User) ([]service.AliasWithOwner, error) {
+func (f *fakeService) ListAllAliases(
+	_ context.Context,
+	user store.User,
+	filter store.AliasFilter,
+) ([]service.AliasWithOwner, error) {
 	f.calls++
 	f.gotUser = user
+	f.gotFilter = filter
 
 	return f.aliasesWithOwners, f.err
 }

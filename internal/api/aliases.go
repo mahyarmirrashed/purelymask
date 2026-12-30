@@ -144,7 +144,15 @@ func (s *server) handleListAliases(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) handleListAllAliases(w http.ResponseWriter, r *http.Request) {
-	aliasesWithOwners, err := s.service.ListAllAliases(r.Context(), userOf(r))
+	state := r.URL.Query().Get("state")
+	if !ascii.IsPrintable(state) {
+		writeError(w, http.StatusBadRequest, "invalid query")
+		return
+	}
+
+	filter := store.AliasFilter{State: store.State(state)}
+
+	aliasesWithOwners, err := s.service.ListAllAliases(r.Context(), userOf(r), filter)
 	if err != nil {
 		s.writeServiceError(w, r, err)
 		return

@@ -27,7 +27,11 @@ type Service interface {
 	EnableAlias(ctx context.Context, user store.User, aliasID int64) (store.Alias, error)
 	EnableUser(ctx context.Context, user store.User, userID int64) error
 	ListAliases(ctx context.Context, user store.User, filter store.AliasFilter) ([]store.Alias, error)
-	ListAllAliases(ctx context.Context, user store.User) ([]service.AliasWithOwner, error)
+	ListAllAliases(
+		ctx context.Context,
+		user store.User,
+		filter store.AliasFilter,
+	) ([]service.AliasWithOwner, error)
 	ListDomains(ctx context.Context) ([]string, error)
 	ListAllDomains(ctx context.Context, user store.User) ([]string, error)
 	ListUsers(ctx context.Context, user store.User) ([]store.User, error)

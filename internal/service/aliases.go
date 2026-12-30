@@ -135,13 +135,17 @@ func (s *Service) ListAliases(ctx context.Context, user store.User, filter store
 	return s.store.ListAliases(ctx, user.ID, filter)
 }
 
-func (s *Service) ListAllAliases(ctx context.Context, user store.User) ([]AliasWithOwner, error) {
+func (s *Service) ListAllAliases(
+	ctx context.Context,
+	user store.User,
+	filter store.AliasFilter,
+) ([]AliasWithOwner, error) {
 	err := checkIsAdmin(user)
 	if err != nil {
 		return nil, err
 	}
 
-	aliases, err := s.store.ListAllAliases(ctx, store.AliasFilter{})
+	aliases, err := s.store.ListAllAliases(ctx, filter)
 	if err != nil {
 		return nil, err
 	}

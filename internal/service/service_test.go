@@ -660,7 +660,7 @@ func TestListAllAliasesReturnsEveryUsersAliasesWithTheirOwners(t *testing.T) {
 	aliceAlias := createTestAlias(t, env, env.alice)
 	bobAlias := createTestAlias(t, env, env.bob)
 
-	got, err := env.service.ListAllAliases(t.Context(), env.admin)
+	got, err := env.service.ListAllAliases(t.Context(), env.admin, store.AliasFilter{})
 	if err != nil {
 		t.Fatalf("list all: %v", err)
 	}
@@ -674,11 +674,27 @@ func TestListAllAliasesReturnsEveryUsersAliasesWithTheirOwners(t *testing.T) {
 	}
 }
 
+func TestListAllAliasesByStateReturnsDeletedAliasesWithTheirOwners(t *testing.T) {
+	env := newTestEnv(t)
+	createTestAlias(t, env, env.alice)
+	deleted := aliasInState(t, env, env.bob, store.StateDeleted)
+
+	got, err := env.service.ListAllAliases(t.Context(), env.admin, store.AliasFilter{State: store.StateDeleted})
+	if err != nil {
+		t.Fatalf("list all: %v", err)
+	}
+
+	want := []service.AliasWithOwner{{Alias: deleted, Owner: env.bob}}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got %+v, want %+v", got, want)
+	}
+}
+
 func TestListAllAliasesRejectsAUser(t *testing.T) {
 	env := newTestEnv(t)
 	createTestAlias(t, env, env.bob)
 
-	_, err := env.service.ListAllAliases(t.Context(), env.alice)
+	_, err := env.service.ListAllAliases(t.Context(), env.alice, store.AliasFilter{})
 	if !errors.Is(err, service.ErrForbidden) {
 		t.Errorf("error = %v, want %v", err, service.ErrForbidden)
 	}
