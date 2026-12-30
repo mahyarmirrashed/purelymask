@@ -11,3 +11,4 @@
 !dashboard/pnpm-workspace.yaml
 !dashboard/vite.config.ts
 !dashboard/src/
+!dashboard/static/

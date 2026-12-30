@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Timed } from "../lib/timed.svelte";
   import type { LucideIcon } from "@lucide/svelte";
   import CheckIcon from "@lucide/svelte/icons/check";
 
@@ -20,10 +21,10 @@
     class: className = "",
   }: Props = $props();
 
-  let isDone = $state(false);
-  let doneTimeout: ReturnType<typeof setTimeout>;
+  const doneMilliseconds = 1500;
+  const done = new Timed<boolean>(doneMilliseconds);
 
-  const ShownIcon = $derived(isDone ? CheckIcon : Icon);
+  const ShownIcon = $derived(done.value ? CheckIcon : Icon);
 
   const classes =
     "text-brand dark:text-brand-light cursor-pointer hover:opacity-70 disabled:opacity-50";
@@ -31,9 +32,7 @@
   async function handleClick() {
     const result = await onclick?.();
     if (result === true) {
-      isDone = true;
-      clearTimeout(doneTimeout);
-      doneTimeout = setTimeout(() => (isDone = false), 1000);
+      done.set(true);
     }
   }
 </script>
