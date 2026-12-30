@@ -5,9 +5,11 @@
   import { Button } from "#lib/components/ui/button/index.js";
   import * as Table from "#lib/components/ui/table/index.js";
   import { Timed } from "#lib/timed.svelte.js";
+  import { resolve } from "$app/paths";
   import type { PageProps } from "./$types";
   import CheckIcon from "@lucide/svelte/icons/check";
   import CopyIcon from "@lucide/svelte/icons/copy";
+  import PencilIcon from "@lucide/svelte/icons/pencil";
   import PowerIcon from "@lucide/svelte/icons/power";
   import PowerOffIcon from "@lucide/svelte/icons/power-off";
   import Trash2Icon from "@lucide/svelte/icons/trash-2";
@@ -108,6 +110,15 @@
               {:else}
                 <CopyIcon />
               {/if}
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              title="Edit"
+              aria-label="Edit {alias.address}"
+              href={resolve("/(app)/edit/[id]", { id: String(alias.id) })}
+            >
+              <PencilIcon />
             </Button>
             {#if alias.state === "enabled"}
               <Button

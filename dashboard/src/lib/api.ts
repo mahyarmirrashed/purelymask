@@ -46,6 +46,10 @@ export async function enableAlias(id: number): Promise<Alias> {
   return request<Alias>("POST", `/v1/aliases/${id}/enable`);
 }
 
+export async function getAlias(id: number): Promise<Alias> {
+  return request<Alias>("GET", `/v1/aliases/${id}`);
+}
+
 export async function listAliases(): Promise<Alias[]> {
   return request<Alias[]>("GET", "/v1/aliases");
 }
