@@ -9,13 +9,6 @@ import (
 	"github.com/mahyarmirrashed/purelymask/internal/store"
 )
 
-func decodeJSON(r *http.Request, v any) error {
-	decoder := json.NewDecoder(r.Body)
-	decoder.DisallowUnknownFields()
-
-	return decoder.Decode(v)
-}
-
 func writeError(w http.ResponseWriter, status int, message string) {
 	writeJSON(w, status, map[string]string{"error": message})
 }

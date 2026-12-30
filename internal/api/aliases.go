@@ -1,13 +1,9 @@
 package api
 
 import (
-	"errors"
 	"net/http"
-	"strconv"
 	"strings"
 	"time"
-
-	"github.com/go-chi/chi/v5"
 
 	"github.com/mahyarmirrashed/purelymask/internal/ascii"
 	"github.com/mahyarmirrashed/purelymask/internal/service"
@@ -191,19 +187,6 @@ func (s *server) handleUpdateAliasNote(w http.ResponseWriter, r *http.Request) {
 	}
 
 	writeJSON(w, http.StatusOK, newAliasResponse(alias))
-}
-
-func idOf(r *http.Request) (int64, error) {
-	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
-	if err != nil {
-		return 0, err
-	}
-
-	if id < 1 {
-		return 0, errors.New("id must be positive")
-	}
-
-	return id, nil
 }
 
 func newAliasResponse(alias store.Alias) aliasResponse {
