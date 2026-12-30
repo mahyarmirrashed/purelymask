@@ -9,7 +9,7 @@ import (
 )
 
 func updateAlias(ctx context.Context, cmd *cli.Command, options Options) error {
-	aliasID, err := aliasIDOf(cmd)
+	aliasID, err := idOf(cmd)
 	if err != nil {
 		return err
 	}

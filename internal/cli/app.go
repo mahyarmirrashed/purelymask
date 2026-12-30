@@ -160,6 +160,37 @@ func New(options Options) *cli.Command {
 					return createAlias(ctx, cmd, options)
 				},
 			},
+			{
+				Name: "users",
+				Commands: []*cli.Command{
+					{
+						Name:      "disable",
+						Arguments: []cli.Argument{&cli.StringArg{Name: "id", Required: true}},
+						Flags: []cli.Flag{
+							&cli.BoolFlag{Name: "yes", Aliases: []string{"y"}, Usage: "disable without asking"},
+						},
+						Action: func(ctx context.Context, cmd *cli.Command) error {
+							return disableUser(ctx, cmd, options)
+						},
+					},
+					{
+						Name:      "enable",
+						Arguments: []cli.Argument{&cli.StringArg{Name: "id", Required: true}},
+						Action: func(ctx context.Context, cmd *cli.Command) error {
+							return enableUser(ctx, cmd, options)
+						},
+					},
+					{
+						Name: "list",
+						Action: func(ctx context.Context, cmd *cli.Command) error {
+							return listUsers(ctx, cmd, options)
+						},
+					},
+				},
+				Action: func(ctx context.Context, cmd *cli.Command) error {
+					return listUsers(ctx, cmd, options)
+				},
+			},
 		},
 	}
 }

@@ -12,19 +12,19 @@ import (
 	"github.com/urfave/cli/v3"
 )
 
-func aliasIDOf(cmd *cli.Command) (int64, error) {
+func idOf(cmd *cli.Command) (int64, error) {
 	text := cmd.StringArg("id")
 
-	aliasID, err := strconv.ParseInt(text, 10, 64)
+	id, err := strconv.ParseInt(text, 10, 64)
 	if err != nil {
-		return 0, fmt.Errorf("alias id must be a number, got %q", text)
+		return 0, fmt.Errorf("id must be a number, got %q", text)
 	}
 
-	return aliasID, nil
+	return id, nil
 }
 
 func changeAlias(ctx context.Context, cmd *cli.Command, options Options, method, pathSuffix string) error {
-	aliasID, err := aliasIDOf(cmd)
+	aliasID, err := idOf(cmd)
 	if err != nil {
 		return err
 	}
@@ -40,7 +40,7 @@ func changeAlias(ctx context.Context, cmd *cli.Command, options Options, method,
 }
 
 func deleteAlias(ctx context.Context, cmd *cli.Command, options Options) error {
-	aliasID, err := aliasIDOf(cmd)
+	aliasID, err := idOf(cmd)
 	if err != nil {
 		return err
 	}
