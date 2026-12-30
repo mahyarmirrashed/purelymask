@@ -1,9 +1,9 @@
 @import "tailwindcss";
 
-@theme {
-  --color-brand: #6c007c;
-  --color-brand-dark: #430f4b;
-  --color-brand-light: #e8a0c8;
+@theme inline {
+  --color-brand: var(--color-fuchsia-900);
+  --color-brand-dark: var(--color-fuchsia-950);
+  --color-brand-light: var(--color-pink-300);
 }
 
 @layer base {
