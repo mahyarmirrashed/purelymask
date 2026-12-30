@@ -1,5 +1,6 @@
 <script lang="ts">
   import IconButton from "./components/IconButton.svelte";
+  import { Action } from "./lib/action.svelte";
   import type { Message, Reply } from "./lib/messages";
   import type { Alias, CreateAliasParameters, Session } from "./lib/types";
   import AliasList from "./views/AliasList.svelte";
@@ -13,6 +14,8 @@
   type View = "list" | "create" | "settings";
 
   const redirectUrl = browser.identity.getRedirectURL();
+
+  const action = new Action(refreshSession);
 
   let session = $state<Session>();
   let serverUrl = $state("");
@@ -29,8 +32,6 @@
     destination: "",
     note: "",
   });
-  let error = $state("");
-  let busy = $state(false);
 
   const homeView = $derived<View>(aliases.length > 0 ? "list" : "create");
   const issuer = $derived(session?.issuer ?? "");
@@ -44,7 +45,7 @@
       : "Purelymask",
   );
 
-  onMount(() => run(load));
+  onMount(() => action.run(load));
 
   async function load() {
     session = await send<Session>({ type: "session" });
@@ -185,24 +186,9 @@
     return true;
   }
 
-  async function run<Result>(
-    action: () => Promise<Result>,
-  ): Promise<Result | undefined> {
-    busy = true;
-    error = "";
-
-    try {
-      return await action();
-    } catch (failure) {
-      error = failure instanceof Error ? failure.message : String(failure);
-
-      if (session?.loggedIn) {
-        session = await send<Session>({ type: "session" }).catch(() => session);
-      }
-
-      return undefined;
-    } finally {
-      busy = false;
+  async function refreshSession() {
+    if (session?.loggedIn) {
+      session = await send<Session>({ type: "session" }).catch(() => session);
     }
   }
 
@@ -249,45 +235,45 @@
       bind:serverUrl
       {issuer}
       {redirectUrl}
-      {busy}
-      onConnect={() => run(connect)}
-      onLogin={() => run(login)}
+      busy={action.busy}
+      onConnect={() => action.run(connect)}
+      onLogin={() => action.run(login)}
       onChangeServer={() =>
         (session = { serverUrl, issuer: "", loggedIn: false })}
-      onCopy={(text) => run(() => copy(text))}
+      onCopy={(text) => action.run(() => copy(text))}
     />
   {:else if view === "settings"}
     <Settings
       serverUrl={session.serverUrl}
       {redirectUrl}
-      {busy}
-      onLogout={() => run(logout)}
+      busy={action.busy}
+      onLogout={() => action.run(logout)}
       onBack={() => (view = homeView)}
-      onCopy={(text) => run(() => copy(text))}
+      onCopy={(text) => action.run(() => copy(text))}
     />
   {:else if view === "create"}
     <CreateAlias
       bind:form
       {domains}
       {defaultDestination}
-      {busy}
+      busy={action.busy}
       canCancel={aliases.length > 0}
-      onCreate={() => run(createAlias)}
+      onCreate={() => action.run(createAlias)}
       onCancel={() => (view = "list")}
     />
   {:else}
     <AliasList
       {aliases}
-      {busy}
-      onCopy={(address) => run(() => copy(address))}
-      onFill={(address) => run(() => fillAlias(address))}
+      busy={action.busy}
+      onCopy={(address) => action.run(() => copy(address))}
+      onFill={(address) => action.run(() => fillAlias(address))}
       onNew={() => (view = "create")}
     />
   {/if}
 
-  {#if error}
+  {#if action.error}
     <p class="text-sm wrap-break-word text-red-600 dark:text-red-400">
-      {error}
+      {action.error}
     </p>
   {/if}
 </main>
