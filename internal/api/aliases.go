@@ -27,6 +27,13 @@ type aliasResponse struct {
 	UpdatedAt   time.Time   `json:"updatedAt"`
 }
 
+type aliasWithOwnerResponse struct {
+	aliasResponse
+
+	OwnerID       int64  `json:"ownerId"`
+	OwnerUsername string `json:"ownerUsername"`
+}
+
 func (s *server) handleCreateAlias(w http.ResponseWriter, r *http.Request) {
 	var request struct {
 		Domain      string `json:"domain"`
@@ -138,6 +145,26 @@ func (s *server) handleListAliases(w http.ResponseWriter, r *http.Request) {
 	}
 
 	writeJSON(w, http.StatusOK, newAliasResponses(aliases))
+}
+
+func (s *server) handleListAllAliases(w http.ResponseWriter, r *http.Request) {
+	aliasesWithOwners, err := s.service.ListAllAliases(r.Context(), userOf(r))
+	if err != nil {
+		s.writeServiceError(w, r, err)
+		return
+	}
+
+	responses := make([]aliasWithOwnerResponse, 0, len(aliasesWithOwners))
+
+	for _, aliasWithOwner := range aliasesWithOwners {
+		responses = append(responses, aliasWithOwnerResponse{
+			aliasResponse: newAliasResponse(aliasWithOwner.Alias),
+			OwnerID:       aliasWithOwner.Owner.ID,
+			OwnerUsername: aliasWithOwner.Owner.Username,
+		})
+	}
+
+	writeJSON(w, http.StatusOK, responses)
 }
 
 func (s *server) handleUpdateAliasNote(w http.ResponseWriter, r *http.Request) {

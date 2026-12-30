@@ -2,6 +2,7 @@ package store_test
 
 import (
 	"errors"
+	"reflect"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -138,6 +139,35 @@ func TestFindUserByIdentityAmongUsersWithoutThatIssuer(t *testing.T) {
 	}
 }
 
+func TestListUsersAmongNoUsers(t *testing.T) {
+	testStore := newTestStore(t)
+
+	got, err := testStore.ListUsers(t.Context())
+	if err != nil {
+		t.Fatalf("list users: %v", err)
+	}
+
+	if len(got) != 0 {
+		t.Errorf("got %+v, want no users", got)
+	}
+}
+
+func TestListUsersAmongSeveralUsers(t *testing.T) {
+	testStore := newTestStore(t)
+	first := createTestUser(t, testStore, exampleName)
+	second := createTestUser(t, testStore, "bob")
+
+	got, err := testStore.ListUsers(t.Context())
+	if err != nil {
+		t.Fatalf("list users: %v", err)
+	}
+
+	want := []store.User{first, second}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got %+v, want %+v", got, want)
+	}
+}
+
 func TestUpdateUserDefaultDestination(t *testing.T) {
 	testStore := newTestStore(t)
 	created := createTestUser(t, testStore, exampleName)
@@ -181,6 +211,91 @@ func TestUpdateUserDefaultDestinationLeavesOtherUsersUnchanged(t *testing.T) {
 
 	if got != other {
 		t.Errorf("got %+v, want %+v", got, other)
+	}
+}
+
+func TestUpdateUserUsername(t *testing.T) {
+	testStore := newTestStore(t)
+	created := createTestUser(t, testStore, exampleName)
+
+	got, err := testStore.UpdateUserUsername(t.Context(), created.ID, exampleUsername)
+	if err != nil {
+		t.Fatalf("update user username: %v", err)
+	}
+
+	want := created
+	want.Username = exampleUsername
+
+	if got != want {
+		t.Errorf("got %+v, want %+v", got, want)
+	}
+}
+
+func TestUpdateUserUsernameAmongNoUsers(t *testing.T) {
+	testStore := newTestStore(t)
+
+	_, err := testStore.UpdateUserUsername(t.Context(), 999, exampleUsername)
+	if !errors.Is(err, store.ErrNotFound) {
+		t.Errorf("error = %v, want ErrNotFound", err)
+	}
+}
+
+func TestUpdateUserUsernameLeavesOtherUsersUnchanged(t *testing.T) {
+	testStore := newTestStore(t)
+	target := createTestUser(t, testStore, exampleName)
+	other := createTestUser(t, testStore, "bob")
+
+	_, err := testStore.UpdateUserUsername(t.Context(), target.ID, exampleUsername)
+	if err != nil {
+		t.Fatalf("update user username: %v", err)
+	}
+
+	got, err := testStore.FindUserByIdentity(t.Context(), other.Issuer, other.Subject)
+	if err != nil {
+		t.Fatalf("find user by identity: %v", err)
+	}
+
+	if got != other {
+		t.Errorf("got %+v, want %+v", got, other)
+	}
+}
+
+func TestUpdateUserUsernameAcceptsTheSameUsernameAgain(t *testing.T) {
+	testStore := newTestStore(t)
+	created := createTestUser(t, testStore, exampleName)
+
+	_, err := testStore.UpdateUserUsername(t.Context(), created.ID, exampleUsername)
+	if err != nil {
+		t.Fatalf("update user username: %v", err)
+	}
+
+	_, err = testStore.UpdateUserUsername(t.Context(), created.ID, exampleUsername)
+	if err != nil {
+		t.Errorf("update user username again: %v", err)
+	}
+}
+
+func TestUpdateUserUsernameRejectsAnotherUsername(t *testing.T) {
+	testStore := newTestStore(t)
+	created := createTestUser(t, testStore, exampleName)
+
+	_, err := testStore.UpdateUserUsername(t.Context(), created.ID, exampleUsername)
+	if err != nil {
+		t.Fatalf("update user username: %v", err)
+	}
+
+	_, err = testStore.UpdateUserUsername(t.Context(), created.ID, "someone.else")
+	if err == nil {
+		t.Fatal("error = nil, want the username to be refused")
+	}
+
+	got, err := testStore.FindUserByIdentity(t.Context(), created.Issuer, created.Subject)
+	if err != nil {
+		t.Fatalf("find user by identity: %v", err)
+	}
+
+	if got.Username != exampleUsername {
+		t.Errorf("username = %q, want %q", got.Username, exampleUsername)
 	}
 }
 

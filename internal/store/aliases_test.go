@@ -484,6 +484,40 @@ func TestListAliasesByStateAmongOneMatchingOfSeveral(t *testing.T) {
 	}
 }
 
+func TestListAliasesSkipsDeletedAddresses(t *testing.T) {
+	testStore := newTestStore(t)
+	owner := createTestUser(t, testStore, exampleName)
+
+	kept := createTestAlias(t, testStore, owner.ID, exampleDomain, "first", "")
+	removed := createTestAlias(t, testStore, owner.ID, exampleDomain, "second", "")
+
+	deleteTestAlias(t, testStore, removed.ID)
+
+	got := listTestAliases(t, testStore, owner.ID, store.AliasFilter{})
+
+	want := []store.Alias{kept}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got %+v, want %+v", got, want)
+	}
+}
+
+func TestListAliasesByStateDeletedReturnsDeletedAddresses(t *testing.T) {
+	testStore := newTestStore(t)
+	owner := createTestUser(t, testStore, exampleName)
+
+	createTestAlias(t, testStore, owner.ID, exampleDomain, "first", "")
+	removed := createTestAlias(t, testStore, owner.ID, exampleDomain, "second", "")
+
+	removed = deleteTestAlias(t, testStore, removed.ID)
+
+	got := listTestAliases(t, testStore, owner.ID, store.AliasFilter{State: store.StateDeleted})
+
+	want := []store.Alias{removed}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got %+v, want %+v", got, want)
+	}
+}
+
 func TestListAliasesIgnoresAnEmptySite(t *testing.T) {
 	testStore := newTestStore(t)
 	owner := createTestUser(t, testStore, exampleName)
@@ -639,6 +673,40 @@ func TestListAllAliasesByState(t *testing.T) {
 	got := listAllTestAliases(t, testStore, store.AliasFilter{State: store.StateEnabled})
 
 	want := []store.Alias{bobAlias}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got %+v, want %+v", got, want)
+	}
+}
+
+func TestListAllAliasesSkipsDeletedAddresses(t *testing.T) {
+	testStore := newTestStore(t)
+	owner := createTestUser(t, testStore, exampleName)
+
+	kept := createTestAlias(t, testStore, owner.ID, exampleDomain, "first", "")
+	removed := createTestAlias(t, testStore, owner.ID, exampleDomain, "second", "")
+
+	deleteTestAlias(t, testStore, removed.ID)
+
+	got := listAllTestAliases(t, testStore, store.AliasFilter{})
+
+	want := []store.Alias{kept}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got %+v, want %+v", got, want)
+	}
+}
+
+func TestListAllAliasesByStateDeletedReturnsDeletedAddresses(t *testing.T) {
+	testStore := newTestStore(t)
+	owner := createTestUser(t, testStore, exampleName)
+
+	createTestAlias(t, testStore, owner.ID, exampleDomain, "first", "")
+	removed := createTestAlias(t, testStore, owner.ID, exampleDomain, "second", "")
+
+	removed = deleteTestAlias(t, testStore, removed.ID)
+
+	got := listAllTestAliases(t, testStore, store.AliasFilter{State: store.StateDeleted})
+
+	want := []store.Alias{removed}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("got %+v, want %+v", got, want)
 	}

@@ -14,6 +14,7 @@ import (
 	"net/http/httptest"
 	"path/filepath"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -24,15 +25,21 @@ import (
 const (
 	exampleAudience = "https://purelymask.example.com"
 	exampleSubject  = "alice"
+	exampleUsername = "alice.smith"
 	keyID           = "test-key"
 )
 
 var errFake = errors.New("fake failure")
 
-// fakeIssuer serves a discovery document and a key set, and signs tokens with its key
+// fakeIssuer serves a discovery document, a key set and user info, and signs tokens with its key
 type fakeIssuer struct {
 	url string
 	key *rsa.PrivateKey
+
+	userInfoClaims        map[string]any
+	userInfoStatus        int // zero means 200
+	userInfoCalls         atomic.Int32
+	userInfoAuthorization atomic.Value
 }
 
 // racingStore creates the user behind the back of the first lookup, as a second login at the same moment would
@@ -116,6 +123,158 @@ func TestAuthenticateCreatesLaterUsersAsUsers(t *testing.T) {
 
 	if got.Role != store.RoleUser {
 		t.Errorf("role = %q, want %q", got.Role, store.RoleUser)
+	}
+}
+
+func TestAuthenticateStoresTheUsernameFromTheProvider(t *testing.T) {
+	issuer := newFakeIssuer(t)
+	testStore := newTestStore(t)
+	authenticator := newAuthenticator(t, testStore, issuer)
+
+	issuer.userInfoClaims["preferred_username"] = exampleUsername
+
+	got, err := authenticator.Authenticate(t.Context(), issuer.sign(t, issuer.claims()))
+	if err != nil {
+		t.Fatalf("authenticate: %v", err)
+	}
+
+	if got.Username != exampleUsername {
+		t.Errorf("username = %q, want %q", got.Username, exampleUsername)
+	}
+
+	stored, err := testStore.FindUserByIdentity(t.Context(), issuer.url, exampleSubject)
+	if err != nil {
+		t.Fatalf("find user: %v", err)
+	}
+
+	if stored != got {
+		t.Errorf("stored %+v, want %+v", stored, got)
+	}
+}
+
+func TestAuthenticateSendsTheAccessTokenToTheProviderForTheUsername(t *testing.T) {
+	issuer := newFakeIssuer(t)
+	authenticator := newAuthenticator(t, newTestStore(t), issuer)
+
+	accessToken := issuer.sign(t, issuer.claims())
+
+	_, err := authenticator.Authenticate(t.Context(), accessToken)
+	if err != nil {
+		t.Fatalf("authenticate: %v", err)
+	}
+
+	want := "Bearer " + accessToken
+	if got := issuer.userInfoAuthorization.Load(); got != want {
+		t.Errorf("authorization = %v, want the access token as a bearer token", got)
+	}
+}
+
+func TestAuthenticateFillsTheUsernameOfAnExistingUserWithoutOne(t *testing.T) {
+	issuer := newFakeIssuer(t)
+	testStore := newTestStore(t)
+	authenticator := newAuthenticator(t, testStore, issuer)
+
+	_, err := testStore.CreateUser(t.Context(), issuer.url, exampleSubject)
+	if err != nil {
+		t.Fatalf("create user: %v", err)
+	}
+
+	issuer.userInfoClaims["preferred_username"] = exampleUsername
+
+	got, err := authenticator.Authenticate(t.Context(), issuer.sign(t, issuer.claims()))
+	if err != nil {
+		t.Fatalf("authenticate: %v", err)
+	}
+
+	if got.Username != exampleUsername {
+		t.Errorf("username = %q, want %q", got.Username, exampleUsername)
+	}
+}
+
+func TestAuthenticateDoesNotAskTheProviderAgainOnceTheUserHasAUsername(t *testing.T) {
+	issuer := newFakeIssuer(t)
+	authenticator := newAuthenticator(t, newTestStore(t), issuer)
+
+	issuer.userInfoClaims["preferred_username"] = exampleUsername
+
+	for range 2 {
+		_, err := authenticator.Authenticate(t.Context(), issuer.sign(t, issuer.claims()))
+		if err != nil {
+			t.Fatalf("authenticate: %v", err)
+		}
+	}
+
+	if got := issuer.userInfoCalls.Load(); got != 1 {
+		t.Errorf("the provider was asked %d times, want 1", got)
+	}
+}
+
+func TestAuthenticateAsksTheProviderOnlyOnceForAUserItGivesNoUsername(t *testing.T) {
+	issuer := newFakeIssuer(t)
+	authenticator := newAuthenticator(t, newTestStore(t), issuer)
+
+	var got store.User
+
+	for range 2 {
+		var err error
+
+		got, err = authenticator.Authenticate(t.Context(), issuer.sign(t, issuer.claims()))
+		if err != nil {
+			t.Fatalf("authenticate: %v", err)
+		}
+	}
+
+	if got.Username != "" {
+		t.Errorf("username = %q, want none", got.Username)
+	}
+
+	if calls := issuer.userInfoCalls.Load(); calls != 1 {
+		t.Errorf("the provider was asked %d times, want 1", calls)
+	}
+}
+
+func TestAuthenticateLogsInWithoutAUsernameWhenTheProviderFails(t *testing.T) {
+	issuer := newFakeIssuer(t)
+	authenticator := newAuthenticator(t, newTestStore(t), issuer)
+
+	issuer.userInfoStatus = http.StatusInternalServerError
+
+	got, err := authenticator.Authenticate(t.Context(), issuer.sign(t, issuer.claims()))
+	if err != nil {
+		t.Fatalf("authenticate: %v", err)
+	}
+
+	if got.Username != "" {
+		t.Errorf("username = %q, want none", got.Username)
+	}
+}
+
+func TestAuthenticateIgnoresAUsernameThatIsNotPrintableASCII(t *testing.T) {
+	tests := []struct {
+		name     string
+		username string
+	}{
+		{"a newline", "ali\nce"},
+		{"a NUL byte", "ali\x00ce"},
+		{"a non-ASCII character", "alicé"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			issuer := newFakeIssuer(t)
+			authenticator := newAuthenticator(t, newTestStore(t), issuer)
+
+			issuer.userInfoClaims["preferred_username"] = tt.username
+
+			got, err := authenticator.Authenticate(t.Context(), issuer.sign(t, issuer.claims()))
+			if err != nil {
+				t.Fatalf("authenticate: %v", err)
+			}
+
+			if got.Username != "" {
+				t.Errorf("username = %q, want none", got.Username)
+			}
+		})
 	}
 }
 
@@ -278,7 +437,7 @@ func newAuthenticator(t *testing.T, users auth.UserStore, issuer *fakeIssuer) *a
 func newFakeIssuer(t *testing.T) *fakeIssuer {
 	t.Helper()
 
-	issuer := &fakeIssuer{key: signingKey()}
+	issuer := &fakeIssuer{key: signingKey(), userInfoClaims: map[string]any{"sub": exampleSubject}}
 	mux := http.NewServeMux()
 	server := httptest.NewServer(mux)
 	issuer.url = server.URL
@@ -289,8 +448,22 @@ func newFakeIssuer(t *testing.T) *fakeIssuer {
 		writeJSON(t, w, map[string]any{
 			"issuer":                                issuer.url,
 			"jwks_uri":                              issuer.url + "/jwks",
+			"userinfo_endpoint":                     issuer.url + "/userinfo",
 			"id_token_signing_alg_values_supported": []string{"RS256"},
 		})
+	})
+
+	mux.HandleFunc("/userinfo", func(w http.ResponseWriter, r *http.Request) {
+		issuer.userInfoCalls.Add(1)
+		issuer.userInfoAuthorization.Store(r.Header.Get("Authorization"))
+
+		if issuer.userInfoStatus != 0 {
+			w.WriteHeader(issuer.userInfoStatus)
+
+			return
+		}
+
+		writeJSON(t, w, issuer.userInfoClaims)
 	})
 
 	mux.HandleFunc("/jwks", func(w http.ResponseWriter, _ *http.Request) {

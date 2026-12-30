@@ -16,6 +16,11 @@ type CreateParams struct {
 	Destination string // empty means the user's default destination
 }
 
+type AliasWithOwner struct {
+	Alias store.Alias
+	Owner store.User
+}
+
 func (s *Service) CreateAlias(ctx context.Context, user store.User, params CreateParams) (store.Alias, error) {
 	destination := params.Destination
 	if destination == "" {
@@ -127,6 +132,36 @@ func (s *Service) EnableAlias(ctx context.Context, user store.User, aliasID int6
 
 func (s *Service) ListAliases(ctx context.Context, user store.User, filter store.AliasFilter) ([]store.Alias, error) {
 	return s.store.ListAliases(ctx, user.ID, filter)
+}
+
+func (s *Service) ListAllAliases(ctx context.Context, user store.User) ([]AliasWithOwner, error) {
+	err := checkIsAdmin(user)
+	if err != nil {
+		return nil, err
+	}
+
+	aliases, err := s.store.ListAllAliases(ctx, store.AliasFilter{})
+	if err != nil {
+		return nil, err
+	}
+
+	users, err := s.store.ListUsers(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	ownerOf := make(map[int64]store.User, len(users))
+	for _, owner := range users {
+		ownerOf[owner.ID] = owner
+	}
+
+	aliasesWithOwners := make([]AliasWithOwner, 0, len(aliases))
+	for _, alias := range aliases {
+		owner := ownerOf[alias.OwnerID]
+		aliasesWithOwners = append(aliasesWithOwners, AliasWithOwner{Alias: alias, Owner: owner})
+	}
+
+	return aliasesWithOwners, nil
 }
 
 func (s *Service) RetargetAlias(

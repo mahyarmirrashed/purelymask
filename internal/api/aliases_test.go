@@ -216,6 +216,60 @@ var routesOfOneAlias = []struct {
 	{"enable", http.MethodPost, "/enable", ""},
 }
 
+func TestListAllAliases(t *testing.T) {
+	fake := &fakeService{aliasesWithOwners: []service.AliasWithOwner{{Alias: exampleAlias(), Owner: aliceUser}}}
+	handler := newRouterWithAdmin(fake)
+
+	recorder := serve(handler, http.MethodGet, "/v1/admin/aliases", adminAuthorization, "")
+
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("status = %d, want %d", recorder.Code, http.StatusOK)
+	}
+
+	if fake.gotUser != adminUser {
+		t.Errorf("service got %+v, want %+v", fake.gotUser, adminUser)
+	}
+
+	bodyWithOwner := maps.Clone(exampleAliasBody)
+	bodyWithOwner["ownerId"] = float64(aliceUser.ID)
+	bodyWithOwner["ownerUsername"] = aliceUsername
+
+	want := []map[string]any{bodyWithOwner}
+	if got := decodeBodyList(t, recorder); !reflect.DeepEqual(got, want) {
+		t.Errorf("body = %v, want %v", got, want)
+	}
+}
+
+func TestListAllAliasesAnswersWithAnEmptyListAndNotNull(t *testing.T) {
+	handler := newRouterWithAdmin(&fakeService{})
+
+	recorder := serve(handler, http.MethodGet, "/v1/admin/aliases", adminAuthorization, "")
+
+	if got := strings.TrimSpace(recorder.Body.String()); got != "[]" {
+		t.Errorf("body = %q, want %q", got, "[]")
+	}
+}
+
+func TestListAllAliasesRejectsANonAdmin(t *testing.T) {
+	handler := newRouterWithAlice(&fakeService{err: service.ErrForbidden})
+
+	recorder := serve(handler, http.MethodGet, "/v1/admin/aliases", aliceAuthorization, "")
+
+	if recorder.Code != http.StatusForbidden {
+		t.Errorf("status = %d, want %d", recorder.Code, http.StatusForbidden)
+	}
+}
+
+func TestListAllAliasesAnswersWithTheServiceError(t *testing.T) {
+	handler := newRouterWithAdmin(&fakeService{err: errors.New("unexpected")})
+
+	recorder := serve(handler, http.MethodGet, "/v1/admin/aliases", adminAuthorization, "")
+
+	if recorder.Code != http.StatusInternalServerError {
+		t.Errorf("status = %d, want %d", recorder.Code, http.StatusInternalServerError)
+	}
+}
+
 func TestEnableAndDisableAlias(t *testing.T) {
 	for _, action := range []string{"enable", "disable"} {
 		t.Run(action, func(t *testing.T) {

@@ -29,6 +29,25 @@ func (s *Service) ListDomains(ctx context.Context) ([]string, error) {
 	return s.store.ListApprovedDomains(ctx)
 }
 
+func (s *Service) ListAllDomains(ctx context.Context, user store.User) ([]string, error) {
+	err := checkIsAdmin(user)
+	if err != nil {
+		return nil, err
+	}
+
+	listed, err := s.purelymail.ListDomains(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list purelymail domains: %w", err)
+	}
+
+	names := make([]string, 0, len(listed))
+	for _, domain := range listed {
+		names = append(names, domain.Name)
+	}
+
+	return names, nil
+}
+
 func (s *Service) UnapproveDomain(ctx context.Context, user store.User, domain string) error {
 	err := checkIsAdmin(user)
 	if err != nil {

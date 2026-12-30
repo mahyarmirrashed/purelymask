@@ -39,6 +39,41 @@ func TestListDomainsDoesNotNeedPurelymail(t *testing.T) {
 	}
 }
 
+func TestListAllDomainsReturnsEveryDomainOnTheAccountApprovedOrNot(t *testing.T) {
+	env := newTestEnv(t)
+	env.purelymail.domains = append(env.purelymail.domains, purelymail.Domain{Name: unapprovedDomain})
+
+	got, err := env.service.ListAllDomains(t.Context(), env.admin)
+	if err != nil {
+		t.Fatalf("list all domains: %v", err)
+	}
+
+	want := []string{exampleDomain, unapprovedDomain}
+	if !slices.Equal(got, want) {
+		t.Errorf("domains = %v, want %v", got, want)
+	}
+}
+
+func TestListAllDomainsRejectsAUser(t *testing.T) {
+	env := newTestEnv(t)
+	env.purelymail.fail(opListDomains)
+
+	_, err := env.service.ListAllDomains(t.Context(), env.alice)
+	if !errors.Is(err, service.ErrForbidden) {
+		t.Errorf("error = %v, want %v", err, service.ErrForbidden)
+	}
+}
+
+func TestListAllDomainsWhenListingPurelymailDomainsFailsReturnsTheError(t *testing.T) {
+	env := newTestEnv(t)
+	env.purelymail.fail(opListDomains)
+
+	_, err := env.service.ListAllDomains(t.Context(), env.admin)
+	if !errors.Is(err, errFake) {
+		t.Errorf("error = %v, want the fake failure", err)
+	}
+}
+
 func TestApproveDomainLetsUsersCreateAliasesOnIt(t *testing.T) {
 	env := newTestEnv(t)
 	approveTestDomain(t, env, anotherDomain)

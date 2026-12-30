@@ -45,6 +45,22 @@ func (s *server) handleListDomains(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, responses)
 }
 
+func (s *server) handleListAllDomains(w http.ResponseWriter, r *http.Request) {
+	domains, err := s.service.ListAllDomains(r.Context(), userOf(r))
+	if err != nil {
+		s.writeServiceError(w, r, err)
+		return
+	}
+
+	responses := make([]domainResponse, 0, len(domains))
+
+	for _, name := range domains {
+		responses = append(responses, domainResponse{Name: name})
+	}
+
+	writeJSON(w, http.StatusOK, responses)
+}
+
 func (s *server) handleUnapproveDomain(w http.ResponseWriter, r *http.Request) {
 	name := chi.URLParam(r, "name")
 	if !ascii.IsPrintable(name) {

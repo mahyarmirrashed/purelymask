@@ -22,7 +22,12 @@ func TestGetMe(t *testing.T) {
 		t.Errorf("Content-Type = %q, want %q", got, "application/json")
 	}
 
-	want := map[string]any{"id": float64(1), "role": "user", "defaultDestination": exampleDestination}
+	want := map[string]any{
+		"id":                 float64(1),
+		"username":           aliceUsername,
+		"role":               "user",
+		"defaultDestination": exampleDestination,
+	}
 	if got := decodeBody(t, recorder); !reflect.DeepEqual(got, want) {
 		t.Errorf("body = %v, want %v", got, want)
 	}
@@ -46,7 +51,12 @@ func TestPatchMe(t *testing.T) {
 			service.gotUser, service.gotDestination, aliceUser, otherDestination)
 	}
 
-	want := map[string]any{"id": float64(1), "role": "user", "defaultDestination": otherDestination}
+	want := map[string]any{
+		"id":                 float64(1),
+		"username":           aliceUsername,
+		"role":               "user",
+		"defaultDestination": otherDestination,
+	}
 	if got := decodeBody(t, recorder); !reflect.DeepEqual(got, want) {
 		t.Errorf("body = %v, want %v", got, want)
 	}

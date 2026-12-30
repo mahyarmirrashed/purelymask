@@ -21,6 +21,7 @@ const (
 	exampleName          = "alice"
 	exampleNote          = "work account"
 	exampleRoutingRuleID = 42
+	exampleUsername      = "alice.smith"
 	privateFileMode      = os.FileMode(0o600)
 )
 

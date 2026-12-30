@@ -206,6 +206,8 @@ func (s *Store) listAliases(ctx context.Context, ownerID *int64, filter AliasFil
 
 	if filter.State != "" {
 		query.Where("state = ?", filter.State)
+	} else {
+		query.Where("state != ?", StateDeleted)
 	}
 
 	err := query.Scan(ctx)

@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"os"
 
+	"github.com/mahyarmirrashed/purelymask/dashboard"
 	"github.com/mahyarmirrashed/purelymask/internal/api"
 	"github.com/mahyarmirrashed/purelymask/internal/auth"
 	"github.com/mahyarmirrashed/purelymask/internal/config"
@@ -63,7 +64,12 @@ func run() error {
 		slog.Info("reconciled", "repaired", len(repaired))
 	}
 
-	router := api.NewRouter(authenticator, aliasService, oidcSettings, slog.Default())
+	dashboardFiles, err := dashboard.Files()
+	if err != nil {
+		slog.Warn("serving no dashboard", "err", err)
+	}
+
+	router := api.NewRouter(authenticator, aliasService, oidcSettings, dashboardFiles, slog.Default())
 
 	slog.Info("listening", "address", settings.ListenAddress)
 

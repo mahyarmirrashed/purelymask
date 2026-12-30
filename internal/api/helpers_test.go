@@ -3,6 +3,7 @@ package api_test
 import (
 	"context"
 	"encoding/json"
+	"io/fs"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -18,13 +19,19 @@ import (
 
 const (
 	aliceAuthorization = "Bearer alice-token"
+	aliceUsername      = "alice"
 	adminAuthorization = "Bearer admin-token"
 	exampleDestination = "me@example.org"
 	otherDestination   = "other@example.org"
 )
 
 var (
-	aliceUser = store.User{ID: 1, Role: store.RoleUser, DefaultDestination: exampleDestination}
+	aliceUser = store.User{
+		ID:                 1,
+		Username:           aliceUsername,
+		Role:               store.RoleUser,
+		DefaultDestination: exampleDestination,
+	}
 	adminUser = store.User{ID: 2, Role: store.RoleAdmin}
 )
 
@@ -53,11 +60,13 @@ type fakeAuthenticator struct {
 }
 
 type fakeService struct {
-	updatedUser store.User
-	domains     []string
-	alias       store.Alias
-	aliases     []store.Alias
-	err         error
+	updatedUser       store.User
+	domains           []string
+	allDomains        []string
+	alias             store.Alias
+	aliases           []store.Alias
+	aliasesWithOwners []service.AliasWithOwner
+	err               error
 
 	calls          int
 	gotUser        store.User
@@ -138,10 +147,24 @@ func (f *fakeService) ListAliases(
 	return f.aliases, f.err
 }
 
+func (f *fakeService) ListAllAliases(_ context.Context, user store.User) ([]service.AliasWithOwner, error) {
+	f.calls++
+	f.gotUser = user
+
+	return f.aliasesWithOwners, f.err
+}
+
 func (f *fakeService) ListDomains(context.Context) ([]string, error) {
 	f.calls++
 
 	return f.domains, f.err
+}
+
+func (f *fakeService) ListAllDomains(_ context.Context, user store.User) ([]string, error) {
+	f.calls++
+	f.gotUser = user
+
+	return f.allDomains, f.err
 }
 
 func (f *fakeService) Reconcile(context.Context) ([]store.Alias, error) {
@@ -229,7 +252,13 @@ func exampleAlias() store.Alias {
 }
 
 func newRouter(authenticator api.Authenticator, service api.Service) http.Handler {
-	return api.NewRouter(authenticator, service, exampleOIDCSettings, slog.New(slog.DiscardHandler))
+	return api.NewRouter(authenticator, service, exampleOIDCSettings, nil, slog.New(slog.DiscardHandler))
+}
+
+func newRouterWithDashboard(dashboardFiles fs.FS) http.Handler {
+	authenticator := &fakeAuthenticator{}
+
+	return api.NewRouter(authenticator, &fakeService{}, exampleOIDCSettings, dashboardFiles, slog.New(slog.DiscardHandler))
 }
 
 func newRouterWithAlice(service api.Service) http.Handler {

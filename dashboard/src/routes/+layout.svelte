@@ -1,13 +1,15 @@
 <script lang="ts">
-	import './layout.css';
-	import favicon from '#lib/assets/favicon.svg';
-	import type { LayoutProps } from './$types';
+  import { Toaster } from "#lib/components/ui/sonner/index.js";
+  import type { LayoutProps } from "./$types";
+  import "./layout.css";
 
-	let { children }: LayoutProps = $props();
+  let { children }: LayoutProps = $props();
 </script>
 
 <svelte:head>
-	<link rel="icon" href={favicon} />
+  <title>Purelymask</title>
 </svelte:head>
+
+<Toaster />
 
 {@render children()}

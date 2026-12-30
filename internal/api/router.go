@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"io/fs"
 	"log/slog"
 	"net/http"
 
@@ -24,7 +25,9 @@ type Service interface {
 	DisableAlias(ctx context.Context, user store.User, aliasID int64) (store.Alias, error)
 	EnableAlias(ctx context.Context, user store.User, aliasID int64) (store.Alias, error)
 	ListAliases(ctx context.Context, user store.User, filter store.AliasFilter) ([]store.Alias, error)
+	ListAllAliases(ctx context.Context, user store.User) ([]service.AliasWithOwner, error)
 	ListDomains(ctx context.Context) ([]string, error)
+	ListAllDomains(ctx context.Context, user store.User) ([]string, error)
 	Reconcile(ctx context.Context) ([]store.Alias, error)
 	UnapproveDomain(ctx context.Context, user store.User, domain string) error
 	UpdateAliasNote(ctx context.Context, user store.User, aliasID int64, note string) (store.Alias, error)
@@ -42,6 +45,7 @@ func NewRouter(
 	authenticator Authenticator,
 	service Service,
 	oidc OIDCSettings,
+	dashboardFiles fs.FS,
 	logger *slog.Logger,
 ) http.Handler {
 	s := &server{authenticator: authenticator, service: service, oidc: oidc, logger: logger}
@@ -50,8 +54,16 @@ func NewRouter(
 	router.Get("/healthz", handleHealth)
 	router.Get("/v1/oidc", s.handleGetOIDC)
 
+	if dashboardFiles != nil {
+		router.Get(dashboardPath, handleDashboardRedirect)
+		router.Get(dashboardPath+"/*", newDashboardHandler(dashboardFiles))
+	}
+
 	router.Route("/v1", func(v1 chi.Router) {
 		v1.Use(s.authenticate)
+
+		v1.Get("/admin/aliases", s.handleListAllAliases)
+		v1.Get("/admin/domains", s.handleListAllDomains)
 
 		v1.Get("/aliases", s.handleListAliases)
 		v1.Post("/aliases", s.handleCreateAlias)

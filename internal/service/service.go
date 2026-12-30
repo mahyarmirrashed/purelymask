@@ -28,6 +28,7 @@ type Store interface {
 	ListAliases(ctx context.Context, ownerID int64, filter store.AliasFilter) ([]store.Alias, error)
 	ListAllAliases(ctx context.Context, filter store.AliasFilter) ([]store.Alias, error)
 	ListApprovedDomains(ctx context.Context) ([]string, error)
+	ListUsers(ctx context.Context) ([]store.User, error)
 	UpdateAliasDestination(ctx context.Context, aliasID int64, destination string) (store.Alias, error)
 	UpdateAliasNote(ctx context.Context, aliasID int64, note string) (store.Alias, error)
 	UpdateUserDefaultDestination(ctx context.Context, userID int64, destination string) (store.User, error)

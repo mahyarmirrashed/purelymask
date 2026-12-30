@@ -655,6 +655,35 @@ func TestListAliasesByDomain(t *testing.T) {
 	}
 }
 
+func TestListAllAliasesReturnsEveryUsersAliasesWithTheirOwners(t *testing.T) {
+	env := newTestEnv(t)
+	aliceAlias := createTestAlias(t, env, env.alice)
+	bobAlias := createTestAlias(t, env, env.bob)
+
+	got, err := env.service.ListAllAliases(t.Context(), env.admin)
+	if err != nil {
+		t.Fatalf("list all: %v", err)
+	}
+
+	want := []service.AliasWithOwner{
+		{Alias: aliceAlias, Owner: env.alice},
+		{Alias: bobAlias, Owner: env.bob},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got %+v, want %+v", got, want)
+	}
+}
+
+func TestListAllAliasesRejectsAUser(t *testing.T) {
+	env := newTestEnv(t)
+	createTestAlias(t, env, env.bob)
+
+	_, err := env.service.ListAllAliases(t.Context(), env.alice)
+	if !errors.Is(err, service.ErrForbidden) {
+		t.Errorf("error = %v, want %v", err, service.ErrForbidden)
+	}
+}
+
 // change is one service call that takes a user and an alias id
 type change struct {
 	name        string

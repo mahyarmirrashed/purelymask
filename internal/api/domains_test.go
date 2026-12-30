@@ -49,6 +49,59 @@ func TestListDomainsAnswersWithTheServiceError(t *testing.T) {
 	}
 }
 
+func TestListAllDomains(t *testing.T) {
+	fake := &fakeService{allDomains: []string{"example.com", "another.example"}}
+	handler := newRouterWithAdmin(fake)
+
+	recorder := serve(handler, http.MethodGet, "/v1/admin/domains", adminAuthorization, "")
+
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("status = %d, want %d", recorder.Code, http.StatusOK)
+	}
+
+	if fake.gotUser != adminUser {
+		t.Errorf("service got %+v, want %+v", fake.gotUser, adminUser)
+	}
+
+	want := []map[string]any{
+		{"name": "example.com"},
+		{"name": "another.example"},
+	}
+	if got := decodeBodyList(t, recorder); !reflect.DeepEqual(got, want) {
+		t.Errorf("body = %v, want %v", got, want)
+	}
+}
+
+func TestListAllDomainsAnswersWithAnEmptyListAndNotNull(t *testing.T) {
+	handler := newRouterWithAdmin(&fakeService{})
+
+	recorder := serve(handler, http.MethodGet, "/v1/admin/domains", adminAuthorization, "")
+
+	if got := strings.TrimSpace(recorder.Body.String()); got != "[]" {
+		t.Errorf("body = %q, want %q", got, "[]")
+	}
+}
+
+func TestListAllDomainsRejectsANonAdmin(t *testing.T) {
+	handler := newRouterWithAlice(&fakeService{err: service.ErrForbidden})
+
+	recorder := serve(handler, http.MethodGet, "/v1/admin/domains", aliceAuthorization, "")
+
+	if recorder.Code != http.StatusForbidden {
+		t.Errorf("status = %d, want %d", recorder.Code, http.StatusForbidden)
+	}
+}
+
+func TestListAllDomainsAnswersWithTheServiceError(t *testing.T) {
+	handler := newRouterWithAdmin(&fakeService{err: errors.New("unexpected")})
+
+	recorder := serve(handler, http.MethodGet, "/v1/admin/domains", adminAuthorization, "")
+
+	if recorder.Code != http.StatusInternalServerError {
+		t.Errorf("status = %d, want %d", recorder.Code, http.StatusInternalServerError)
+	}
+}
+
 func TestChangingADomain(t *testing.T) {
 	methods := []string{http.MethodPut, http.MethodDelete}
 

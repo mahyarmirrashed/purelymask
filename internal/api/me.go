@@ -9,6 +9,7 @@ import (
 
 type meResponse struct {
 	ID                 int64      `json:"id"`
+	Username           string     `json:"username"`
 	Role               store.Role `json:"role"`
 	DefaultDestination string     `json:"defaultDestination"`
 }
@@ -38,5 +39,10 @@ func (s *server) handlePatchMe(w http.ResponseWriter, r *http.Request) {
 }
 
 func newMeResponse(user store.User) meResponse {
-	return meResponse{ID: user.ID, Role: user.Role, DefaultDestination: user.DefaultDestination}
+	return meResponse{
+		ID:                 user.ID,
+		Username:           user.Username,
+		Role:               user.Role,
+		DefaultDestination: user.DefaultDestination,
+	}
 }

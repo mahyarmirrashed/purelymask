@@ -23,6 +23,7 @@ type User struct {
 	ID                 int64  `bun:",pk,autoincrement"`
 	Issuer             string // the login provider, like https://id.example.com
 	Subject            string // the user's id at that provider, not an email subject
+	Username           string // the user's name at that provider, empty until set, then never changed
 	Role               Role
 	DefaultDestination string // where new aliases forward, empty until the user sets one
 	CreatedAt          time.Time
@@ -63,6 +64,17 @@ func (s *Store) FindUserByIdentity(ctx context.Context, issuer, subject string) 
 	return user, nil
 }
 
+func (s *Store) ListUsers(ctx context.Context) ([]User, error) {
+	var users []User
+
+	err := s.db.NewSelect().Model(&users).Order("id").Scan(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list users: %w", err)
+	}
+
+	return users, nil
+}
+
 func (s *Store) UpdateUserDefaultDestination(ctx context.Context, userID int64, destination string) (User, error) {
 	user := User{ID: userID}
 
@@ -78,6 +90,26 @@ func (s *Store) UpdateUserDefaultDestination(ctx context.Context, userID int64, 
 
 	if err != nil {
 		return User{}, fmt.Errorf("update user default destination: %w", err)
+	}
+
+	return user, nil
+}
+
+func (s *Store) UpdateUserUsername(ctx context.Context, userID int64, username string) (User, error) {
+	user := User{ID: userID}
+
+	err := s.db.NewUpdate().
+		Model(&user).
+		Set("username = ?", username).
+		WherePK().
+		Returning("*").
+		Scan(ctx)
+	if errors.Is(err, sql.ErrNoRows) {
+		return User{}, fmt.Errorf("update user username: %w", ErrNotFound)
+	}
+
+	if err != nil {
+		return User{}, fmt.Errorf("update user username: %w", err)
 	}
 
 	return user, nil
