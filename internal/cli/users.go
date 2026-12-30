@@ -1,12 +1,9 @@
 package cli
 
 import (
-	"bufio"
 	"context"
-	"errors"
 	"fmt"
 	"net/http"
-	"strings"
 	"text/tabwriter"
 
 	"github.com/urfave/cli/v3"
@@ -34,16 +31,9 @@ func disableUser(ctx context.Context, cmd *cli.Command, options Options) error {
 		return err
 	}
 
-	if !cmd.Bool("yes") {
-		_, _ = fmt.Fprintf(cmd.Root().ErrWriter,
-			"disable user %d? this disables all their aliases [y/N]: ", userID)
-
-		answer, _ := bufio.NewReader(cmd.Root().Reader).ReadString('\n')
-		answer = strings.ToLower(strings.TrimSpace(answer))
-
-		if answer != "y" && answer != "yes" {
-			return errors.New("cancelled")
-		}
+	err = confirm(cmd, fmt.Sprintf("disable user %d? this disables all their aliases", userID))
+	if err != nil {
+		return err
 	}
 
 	return changeUser(ctx, cmd, options, "/disable")

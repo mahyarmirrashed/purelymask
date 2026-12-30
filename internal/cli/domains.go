@@ -1,9 +1,7 @@
 package cli
 
 import (
-	"bufio"
 	"context"
-	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -100,16 +98,9 @@ func listDomains(ctx context.Context, cmd *cli.Command, options Options) error {
 }
 
 func unapproveDomain(ctx context.Context, cmd *cli.Command, options Options) error {
-	if !cmd.Bool("yes") {
-		_, _ = fmt.Fprintf(cmd.Root().ErrWriter,
-			"unapprove %s? this disables every alias on it [y/N]: ", cmd.StringArg("name"))
-
-		answer, _ := bufio.NewReader(cmd.Root().Reader).ReadString('\n')
-		answer = strings.ToLower(strings.TrimSpace(answer))
-
-		if answer != "y" && answer != "yes" {
-			return errors.New("cancelled")
-		}
+	err := confirm(cmd, fmt.Sprintf("unapprove %s? this disables every alias on it", cmd.StringArg("name")))
+	if err != nil {
+		return err
 	}
 
 	return changeDomain(ctx, cmd, options, http.MethodDelete)
