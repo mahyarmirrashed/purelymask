@@ -153,6 +153,14 @@ func (f *fakeService) EnableUser(_ context.Context, user store.User, userID int6
 	return f.err
 }
 
+func (f *fakeService) FindAlias(_ context.Context, user store.User, aliasID int64) (store.Alias, error) {
+	f.calls++
+	f.gotUser = user
+	f.gotAliasID = aliasID
+
+	return f.alias, f.err
+}
+
 func (f *fakeService) ListAliases(
 	_ context.Context,
 	user store.User,

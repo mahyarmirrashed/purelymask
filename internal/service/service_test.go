@@ -596,6 +596,53 @@ func TestEveryChangeRejectsAnAliasInTheWrongState(t *testing.T) {
 	}
 }
 
+func TestFindAliasReturnsTheUsersAlias(t *testing.T) {
+	env := newTestEnv(t)
+	created := createTestAlias(t, env, env.alice)
+
+	got, err := env.service.FindAlias(t.Context(), env.alice, created.ID)
+	if err != nil {
+		t.Fatalf("find: %v", err)
+	}
+
+	if !reflect.DeepEqual(got, created) {
+		t.Errorf("got %+v, want %+v", got, created)
+	}
+}
+
+func TestFindAliasReturnsAnyUsersAliasToTheAdmin(t *testing.T) {
+	env := newTestEnv(t)
+	created := createTestAlias(t, env, env.alice)
+
+	got, err := env.service.FindAlias(t.Context(), env.admin, created.ID)
+	if err != nil {
+		t.Fatalf("find: %v", err)
+	}
+
+	if !reflect.DeepEqual(got, created) {
+		t.Errorf("got %+v, want %+v", got, created)
+	}
+}
+
+func TestFindAliasRejectsAnotherUsersAlias(t *testing.T) {
+	env := newTestEnv(t)
+	created := createTestAlias(t, env, env.bob)
+
+	_, err := env.service.FindAlias(t.Context(), env.alice, created.ID)
+	if !errors.Is(err, store.ErrNotFound) {
+		t.Errorf("error = %v, want %v", err, store.ErrNotFound)
+	}
+}
+
+func TestFindAliasRejectsAnAliasThatDoesNotExist(t *testing.T) {
+	env := newTestEnv(t)
+
+	_, err := env.service.FindAlias(t.Context(), env.alice, 999)
+	if !errors.Is(err, store.ErrNotFound) {
+		t.Errorf("error = %v, want %v", err, store.ErrNotFound)
+	}
+}
+
 func TestListAliasesReturnsOnlyTheUsersAliases(t *testing.T) {
 	env := newTestEnv(t)
 	own := createTestAlias(t, env, env.alice)

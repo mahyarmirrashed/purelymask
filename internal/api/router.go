@@ -26,6 +26,7 @@ type Service interface {
 	DisableUser(ctx context.Context, user store.User, userID int64) error
 	EnableAlias(ctx context.Context, user store.User, aliasID int64) (store.Alias, error)
 	EnableUser(ctx context.Context, user store.User, userID int64) error
+	FindAlias(ctx context.Context, user store.User, aliasID int64) (store.Alias, error)
 	ListAliases(ctx context.Context, user store.User, filter store.AliasFilter) ([]store.Alias, error)
 	ListAllAliases(
 		ctx context.Context,
@@ -77,6 +78,7 @@ func NewRouter(
 
 		v1.Get("/aliases", s.handleListAliases)
 		v1.Post("/aliases", s.handleCreateAlias)
+		v1.Get("/aliases/{id}", s.handleGetAlias)
 		v1.Patch("/aliases/{id}", s.handleUpdateAliasNote)
 		v1.Delete("/aliases/{id}", s.handleDeleteAlias)
 		v1.Post("/aliases/{id}/disable", s.handleDisableAlias)

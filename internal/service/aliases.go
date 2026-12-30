@@ -131,6 +131,10 @@ func (s *Service) EnableAlias(ctx context.Context, user store.User, aliasID int6
 	return s.activate(ctx, alias)
 }
 
+func (s *Service) FindAlias(ctx context.Context, user store.User, aliasID int64) (store.Alias, error) {
+	return s.findAliasUserMayManage(ctx, user, aliasID)
+}
+
 func (s *Service) ListAliases(ctx context.Context, user store.User, filter store.AliasFilter) ([]store.Alias, error) {
 	return s.store.ListAliases(ctx, user.ID, filter)
 }

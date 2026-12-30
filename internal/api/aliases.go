@@ -116,6 +116,22 @@ func (s *server) handleEnableAlias(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, newAliasResponse(alias))
 }
 
+func (s *server) handleGetAlias(w http.ResponseWriter, r *http.Request) {
+	aliasID, err := idOf(r)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid alias id")
+		return
+	}
+
+	alias, err := s.service.FindAlias(r.Context(), userOf(r), aliasID)
+	if err != nil {
+		s.writeServiceError(w, r, err)
+		return
+	}
+
+	writeJSON(w, http.StatusOK, newAliasResponse(alias))
+}
+
 func (s *server) handleListAliases(w http.ResponseWriter, r *http.Request) {
 	query := r.URL.Query()
 	domain := query.Get("domain")

@@ -210,10 +210,30 @@ var routesOfOneAlias = []struct {
 	suffix string
 	body   string
 }{
+	{"get", http.MethodGet, "", ""},
 	{"update the note", http.MethodPatch, "", `{"note":"for banks"}`},
 	{"delete", http.MethodDelete, "", ""},
 	{"disable", http.MethodPost, "/disable", ""},
 	{"enable", http.MethodPost, "/enable", ""},
+}
+
+func TestGetAlias(t *testing.T) {
+	fake := &fakeService{alias: exampleAlias()}
+	handler := newRouterWithAlice(fake)
+
+	recorder := serve(handler, http.MethodGet, "/v1/aliases/7", aliceAuthorization, "")
+
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("status = %d, want %d", recorder.Code, http.StatusOK)
+	}
+
+	if fake.gotUser != aliceUser || fake.gotAliasID != 7 {
+		t.Errorf("service got %+v and %d, want %+v and 7", fake.gotUser, fake.gotAliasID, aliceUser)
+	}
+
+	if got := decodeBody(t, recorder); !reflect.DeepEqual(got, exampleAliasBody) {
+		t.Errorf("body = %v, want %v", got, exampleAliasBody)
+	}
 }
 
 func TestListAllAliases(t *testing.T) {
