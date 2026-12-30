@@ -28,3 +28,10 @@ export type Me = {
   role: "admin" | "user";
   defaultDestination: string;
 };
+
+export type User = {
+  id: number;
+  username: string;
+  role: "admin" | "user";
+  state: "enabled" | "disabled";
+};

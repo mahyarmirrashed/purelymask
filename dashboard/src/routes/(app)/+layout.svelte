@@ -14,6 +14,7 @@
   const adminLinks = [
     { href: "/(app)/admin/aliases", label: "All aliases" },
     { href: "/(app)/admin/domains", label: "Domains" },
+    { href: "/(app)/admin/users", label: "Users" },
   ] as const;
 
   let { data, children }: LayoutProps = $props();

@@ -1,7 +1,13 @@
 import { accessToken, LoginRequiredError } from "./auth";
 import { httpStatus } from "./status";
 import { forgetSession } from "./storage";
-import type { Alias, AliasWithOwner, CreateAliasParameters, Me } from "./types";
+import type {
+  Alias,
+  AliasWithOwner,
+  CreateAliasParameters,
+  Me,
+  User,
+} from "./types";
 
 export async function getMe(): Promise<Me> {
   return request<Me>("GET", "/v1/me");
@@ -64,6 +70,18 @@ export async function listAllDomains(): Promise<string[]> {
   const domains = await request<{ name: string }[]>("GET", "/v1/admin/domains");
 
   return domains.map((domain) => domain.name);
+}
+
+export async function disableUser(id: number): Promise<void> {
+  await request<void>("POST", `/v1/admin/users/${id}/disable`);
+}
+
+export async function enableUser(id: number): Promise<void> {
+  await request<void>("POST", `/v1/admin/users/${id}/enable`);
+}
+
+export async function listUsers(): Promise<User[]> {
+  return request<User[]>("GET", "/v1/admin/users");
 }
 
 async function request<Result>(
