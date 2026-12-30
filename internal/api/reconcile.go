@@ -8,7 +8,7 @@ import (
 
 func (s *server) handleReconcile(w http.ResponseWriter, r *http.Request) {
 	if userOf(r).Role != store.RoleAdmin {
-		writeError(w, http.StatusForbidden, "forbidden")
+		writeError(w, http.StatusForbidden, "only an admin can do that")
 		return
 	}
 
