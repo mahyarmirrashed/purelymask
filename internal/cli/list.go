@@ -6,9 +6,12 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
+	"text/tabwriter"
 
 	"github.com/urfave/cli/v3"
 )
+
+const columnPadding = 2
 
 func list(ctx context.Context, cmd *cli.Command, options Options) error {
 	apiClient, err := newClient(ctx, options.ConfigPath)
@@ -36,10 +39,12 @@ func list(ctx context.Context, cmd *cli.Command, options Options) error {
 		slices.SortFunc(aliases, func(a, b aliasResponse) int { return cmp.Compare(a.ID, b.ID) })
 	}
 
+	table := tabwriter.NewWriter(cmd.Root().Writer, 0, 0, columnPadding, ' ', 0)
+
 	for _, alias := range aliases {
-		_, _ = fmt.Fprintf(cmd.Root().Writer, "%d\t%s\t%s\t%s\t%s\n",
+		_, _ = fmt.Fprintf(table, "%d\t%s\t%s\t%s\t%s\n",
 			alias.ID, alias.Address, alias.State, alias.Site, alias.Note)
 	}
 
-	return nil
+	return table.Flush()
 }

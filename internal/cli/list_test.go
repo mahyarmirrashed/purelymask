@@ -31,10 +31,10 @@ func TestListPrintsOneLinePerAlias(t *testing.T) {
 
 			output := mustRunCommand(t, cli.Options{ConfigPath: path}, tt.arguments...)
 
-			want := "7\tx7k2q9m4@example.com\tenabled\tgithub.com\tnewsletters\n" +
-				"8\tquietotter4k@example.org\tdisabled\t\t\n"
-			if output.stdout != want {
-				t.Errorf("output = %q, want %q", output.stdout, want)
+			want := "7  x7k2q9m4@example.com      enabled   github.com  newsletters\n" +
+				"8  quietotter4k@example.org  disabled\n"
+			if got := trimLineEnds(output.stdout); got != want {
+				t.Errorf("output = %q, want %q", got, want)
 			}
 		})
 	}
@@ -53,9 +53,9 @@ func TestListLeavesOutDeletedAliasesWithoutShowDeleted(t *testing.T) {
 
 	output := mustRunCommand(t, cli.Options{ConfigPath: path}, "aliases", "list")
 
-	want := "7\tx7k2q9m4@example.com\tenabled\t\t\n"
-	if output.stdout != want {
-		t.Errorf("output = %q, want %q", output.stdout, want)
+	want := "7  x7k2q9m4@example.com  enabled\n"
+	if got := trimLineEnds(output.stdout); got != want {
+		t.Errorf("output = %q, want %q", got, want)
 	}
 
 	if got := apiServer.requestCount(); got != 1 {
@@ -88,12 +88,12 @@ func TestListPrintsDeletedAliasesInIdOrderWithShowDeleted(t *testing.T) {
 
 			output := mustRunCommand(t, cli.Options{ConfigPath: path}, tt.arguments...)
 
-			want := "3\tgone1234@example.com\tdeleted\t\t\n" +
-				"7\tx7k2q9m4@example.com\tenabled\t\t\n" +
-				"8\tgone5678@example.com\tdeleted\t\t\n" +
-				"9\tquietotter4k@example.org\tdisabled\t\t\n"
-			if output.stdout != want {
-				t.Errorf("output = %q, want %q", output.stdout, want)
+			want := "3  gone1234@example.com      deleted\n" +
+				"7  x7k2q9m4@example.com      enabled\n" +
+				"8  gone5678@example.com      deleted\n" +
+				"9  quietotter4k@example.org  disabled\n"
+			if got := trimLineEnds(output.stdout); got != want {
+				t.Errorf("output = %q, want %q", got, want)
 			}
 
 			if got := apiServer.requestCount(); got != 2 {
@@ -204,7 +204,16 @@ func TestListRequiresLoginWhenTheProviderRefusesTheRefreshToken(t *testing.T) {
 	}
 }
 
-// respondToListByState answers the deleted aliases to ?state=deleted and the current ones to any other request
+func trimLineEnds(text string) string {
+	lines := strings.Split(text, "\n")
+
+	for i, line := range lines {
+		lines[i] = strings.TrimRight(line, " ")
+	}
+
+	return strings.Join(lines, "\n")
+}
+
 func respondToListByState(apiServer *fakeAPIServer, currentAliases, deletedAliases []map[string]any) {
 	apiServer.mux.HandleFunc("GET /v1/aliases", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Query().Get("state") == "deleted" {
