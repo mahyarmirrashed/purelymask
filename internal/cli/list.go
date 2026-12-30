@@ -1,9 +1,11 @@
 package cli
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"net/http"
+	"slices"
 
 	"github.com/urfave/cli/v3"
 )
@@ -19,6 +21,19 @@ func list(ctx context.Context, cmd *cli.Command, options Options) error {
 	err = apiClient.do(ctx, http.MethodGet, "v1/aliases", nil, &aliases)
 	if err != nil {
 		return err
+	}
+
+	if cmd.Bool("show-deleted") {
+		var deleted []aliasResponse
+
+		err = apiClient.do(ctx, http.MethodGet, "v1/aliases?state=deleted", nil, &deleted)
+		if err != nil {
+			return err
+		}
+
+		aliases = append(aliases, deleted...)
+
+		slices.SortFunc(aliases, func(a, b aliasResponse) int { return cmp.Compare(a.ID, b.ID) })
 	}
 
 	for _, alias := range aliases {

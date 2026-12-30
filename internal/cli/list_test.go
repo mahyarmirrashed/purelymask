@@ -40,6 +40,93 @@ func TestListPrintsOneLinePerAlias(t *testing.T) {
 	}
 }
 
+func TestListLeavesOutDeletedAliasesWithoutShowDeleted(t *testing.T) {
+	current := []map[string]any{
+		{"id": 7, "address": "x7k2q9m4@example.com", "state": "enabled", "site": "", "note": ""},
+	}
+	deleted := []map[string]any{
+		{"id": 3, "address": "gone1234@example.com", "state": "deleted", "site": "", "note": ""},
+	}
+	apiServer := newFakeAPIServer(t, exampleAccessToken)
+	respondToListByState(apiServer, current, deleted)
+	path := createConfigFile(t, apiServer.URL, "", exampleToken())
+
+	output := mustRunCommand(t, cli.Options{ConfigPath: path}, "aliases", "list")
+
+	want := "7\tx7k2q9m4@example.com\tenabled\t\t\n"
+	if output.stdout != want {
+		t.Errorf("output = %q, want %q", output.stdout, want)
+	}
+
+	if got := apiServer.requestCount(); got != 1 {
+		t.Errorf("requests = %d, want 1", got)
+	}
+}
+
+func TestListPrintsDeletedAliasesInIdOrderWithShowDeleted(t *testing.T) {
+	tests := []struct {
+		name      string
+		arguments []string
+	}{
+		{"aliases", []string{"aliases", "--show-deleted"}},
+		{"aliases list", []string{"aliases", "list", "--show-deleted"}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			current := []map[string]any{
+				{"id": 7, "address": "x7k2q9m4@example.com", "state": "enabled", "site": "", "note": ""},
+				{"id": 9, "address": "quietotter4k@example.org", "state": "disabled", "site": "", "note": ""},
+			}
+			deleted := []map[string]any{
+				{"id": 3, "address": "gone1234@example.com", "state": "deleted", "site": "", "note": ""},
+				{"id": 8, "address": "gone5678@example.com", "state": "deleted", "site": "", "note": ""},
+			}
+			apiServer := newFakeAPIServer(t, exampleAccessToken)
+			respondToListByState(apiServer, current, deleted)
+			path := createConfigFile(t, apiServer.URL, "", exampleToken())
+
+			output := mustRunCommand(t, cli.Options{ConfigPath: path}, tt.arguments...)
+
+			want := "3\tgone1234@example.com\tdeleted\t\t\n" +
+				"7\tx7k2q9m4@example.com\tenabled\t\t\n" +
+				"8\tgone5678@example.com\tdeleted\t\t\n" +
+				"9\tquietotter4k@example.org\tdisabled\t\t\n"
+			if output.stdout != want {
+				t.Errorf("output = %q, want %q", output.stdout, want)
+			}
+
+			if got := apiServer.requestCount(); got != 2 {
+				t.Errorf("requests = %d, want 2", got)
+			}
+		})
+	}
+}
+
+func TestListPrintsNothingWhenShowDeletedFailsToFindTheDeletedAliases(t *testing.T) {
+	apiServer := newFakeAPIServer(t, exampleAccessToken)
+	apiServer.mux.HandleFunc("GET /v1/aliases", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Query().Get("state") == "deleted" {
+			w.WriteHeader(http.StatusInternalServerError)
+			writeJSON(w, map[string]string{"error": "internal error"})
+
+			return
+		}
+
+		writeJSON(w, []map[string]any{{"id": 7, "address": "x7k2q9m4@example.com", "state": "enabled"}})
+	})
+	path := createConfigFile(t, apiServer.URL, "", exampleToken())
+
+	output, err := runCommand(cli.Options{ConfigPath: path}, "aliases", "list", "--show-deleted")
+	if err == nil || !strings.Contains(err.Error(), "internal error") {
+		t.Errorf("error = %v, want one that holds the server's message", err)
+	}
+
+	if output.stdout != "" {
+		t.Errorf("output = %q, want nothing", output.stdout)
+	}
+}
+
 func TestListPrintsNothingWhenThereAreNoAliases(t *testing.T) {
 	apiServer := newFakeAPIServer(t, exampleAccessToken)
 	apiServer.respond("GET /v1/aliases", http.StatusOK, []map[string]any{})
@@ -115,4 +202,17 @@ func TestListRequiresLoginWhenTheProviderRefusesTheRefreshToken(t *testing.T) {
 	if !errors.Is(err, cli.ErrLoginRequired) {
 		t.Errorf("error = %v, want %v", err, cli.ErrLoginRequired)
 	}
+}
+
+// respondToListByState answers the deleted aliases to ?state=deleted and the current ones to any other request
+func respondToListByState(apiServer *fakeAPIServer, currentAliases, deletedAliases []map[string]any) {
+	apiServer.mux.HandleFunc("GET /v1/aliases", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Query().Get("state") == "deleted" {
+			writeJSON(w, deletedAliases)
+
+			return
+		}
+
+		writeJSON(w, currentAliases)
+	})
 }

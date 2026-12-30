@@ -22,6 +22,9 @@ func New(options Options) *cli.Command {
 		Commands: []*cli.Command{
 			{
 				Name: "aliases",
+				Flags: []cli.Flag{
+					&cli.BoolFlag{Name: "show-deleted", Usage: "list deleted addresses too"},
+				},
 				Commands: []*cli.Command{
 					{
 						Name:      "delete",

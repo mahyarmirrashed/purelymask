@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strings"
 
 	"golang.org/x/oauth2"
 )
@@ -73,6 +74,8 @@ func newClient(ctx context.Context, configPath string) (*client, error) {
 }
 
 func (c *client) do(ctx context.Context, method, path string, requestBody, result any) error {
+	path, query, _ := strings.Cut(path, "?")
+
 	requestURL, err := url.JoinPath(c.server, path)
 	if err != nil {
 		return fmt.Errorf("build url: %w", err)
@@ -94,6 +97,7 @@ func (c *client) do(ctx context.Context, method, path string, requestBody, resul
 		return fmt.Errorf("build request: %w", err)
 	}
 
+	request.URL.RawQuery = query
 	request.Header.Set("Authorization", "Bearer "+c.accessToken)
 
 	if requestBody != nil {
