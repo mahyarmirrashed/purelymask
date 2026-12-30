@@ -72,7 +72,7 @@
       send<string>({ type: "defaultDestination" }),
     ]);
 
-    aliases = siteAliases.filter((alias) => alias.state !== "deleted");
+    aliases = siteAliases;
     domains = approvedDomains;
     defaultDestination = destination;
     form.site = tabSite;
