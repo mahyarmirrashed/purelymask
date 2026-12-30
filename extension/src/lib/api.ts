@@ -52,9 +52,7 @@ async function request<Result>(
   if (!response.ok) {
     const failure: { error?: string } = await response.json().catch(() => ({}));
 
-    throw new Error(
-      `${failure.error ?? "request failed"} (${response.status})`,
-    );
+    throw new Error(failure.error ?? "request failed");
   }
 
   return (await response.json()) as Result;
