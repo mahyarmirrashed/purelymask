@@ -11,5 +11,4 @@ export type Message =
   | { type: "defaultDestination" };
 
 export type Reply<Value> =
-  | { ok: true; value: Value }
-  | { ok: false; error: string };
+  { ok: true; value: Value } | { ok: false; error: string };
