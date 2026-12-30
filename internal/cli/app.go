@@ -91,6 +91,9 @@ func New(options Options) *cli.Command {
 						Action: func(ctx context.Context, cmd *cli.Command) error {
 							return changeDomain(ctx, cmd, options, http.MethodPut)
 						},
+						ShellComplete: func(ctx context.Context, cmd *cli.Command) {
+							completeUnapprovedDomains(ctx, cmd, options)
+						},
 					},
 					{
 						Name: "list",
@@ -103,6 +106,9 @@ func New(options Options) *cli.Command {
 						Arguments: []cli.Argument{&cli.StringArg{Name: "name", Required: true}},
 						Action: func(ctx context.Context, cmd *cli.Command) error {
 							return changeDomain(ctx, cmd, options, http.MethodDelete)
+						},
+						ShellComplete: func(ctx context.Context, cmd *cli.Command) {
+							completeApprovedDomains(ctx, cmd, options)
 						},
 					},
 				},
