@@ -1,14 +1,8 @@
 <script lang="ts">
   import { Action } from "#lib/action.svelte.js";
-  import {
-    deleteAlias,
-    disableAlias,
-    enableAlias,
-    updateAliasNote,
-  } from "#lib/api.js";
+  import { deleteAlias, disableAlias, enableAlias } from "#lib/api.js";
   import { Badge } from "#lib/components/ui/badge/index.js";
   import { Button } from "#lib/components/ui/button/index.js";
-  import { Input } from "#lib/components/ui/input/index.js";
   import * as Table from "#lib/components/ui/table/index.js";
   import { Timed } from "#lib/timed.svelte.js";
   import type { PageProps } from "./$types";
@@ -79,16 +73,7 @@
       <Table.Row>
         <Table.Cell>{alias.address}</Table.Cell>
         <Table.Cell>{alias.site}</Table.Cell>
-        <Table.Cell>
-          <Input
-            aria-label="Note for {alias.address}"
-            value={alias.note}
-            onchange={(event) =>
-              action.change(() =>
-                updateAliasNote(alias.id, event.currentTarget.value),
-              )}
-          />
-        </Table.Cell>
+        <Table.Cell>{alias.note}</Table.Cell>
         <Table.Cell>{alias.destination}</Table.Cell>
         <Table.Cell>
           {#if alias.state === "enabled"}
@@ -109,63 +94,67 @@
             </Badge>
           {/if}
         </Table.Cell>
-        <Table.Cell class="flex justify-end gap-1">
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            title="Copy"
-            aria-label="Copy {alias.address}"
-            onclick={() => copy(alias.id, alias.address)}
-          >
-            {#if copied.value === alias.id}
-              <CheckIcon />
-            {:else}
-              <CopyIcon />
+        <Table.Cell class="py-0">
+          <div class="flex items-center justify-end gap-1">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              title="Copy"
+              aria-label="Copy {alias.address}"
+              onclick={() => copy(alias.id, alias.address)}
+            >
+              {#if copied.value === alias.id}
+                <CheckIcon />
+              {:else}
+                <CopyIcon />
+              {/if}
+            </Button>
+            {#if alias.state === "enabled"}
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                title="Disable"
+                aria-label="Disable {alias.address}"
+                disabled={action.busy}
+                onclick={() =>
+                  action.change(
+                    () => disableAlias(alias.id),
+                    withSite("Alias disabled", alias.site),
+                  )}
+              >
+                <PowerOffIcon />
+              </Button>
+            {:else if alias.state === "disabled"}
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                title="Enable"
+                aria-label="Enable {alias.address}"
+                disabled={action.busy}
+                onclick={() =>
+                  action.change(
+                    () => enableAlias(alias.id),
+                    withSite("Alias enabled", alias.site),
+                  )}
+              >
+                <PowerIcon />
+              </Button>
             {/if}
-          </Button>
-          {#if alias.state === "enabled"}
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              title="Disable"
-              aria-label="Disable {alias.address}"
-              disabled={action.busy}
-              onclick={() =>
-                action.change(
-                  () => disableAlias(alias.id),
-                  withSite("Alias disabled", alias.site),
-                )}
-            >
-              <PowerOffIcon />
-            </Button>
-          {:else if alias.state === "disabled"}
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              title="Enable"
-              aria-label="Enable {alias.address}"
-              disabled={action.busy}
-              onclick={() =>
-                action.change(
-                  () => enableAlias(alias.id),
-                  withSite("Alias enabled", alias.site),
-                )}
-            >
-              <PowerIcon />
-            </Button>
-          {/if}
-          {#if alias.state === "enabled" || alias.state === "disabled"}
-            <Button
-              variant={confirming.value === alias.id ? "destructive" : "ghost"}
-              size="icon-sm"
-              title="Delete"
-              aria-label="Delete {alias.address}"
-              disabled={action.busy}
-              onclick={() => remove(alias.id, alias.site)}
-            >
-              <Trash2Icon />
-            </Button>
-          {/if}
+            {#if alias.state === "enabled" || alias.state === "disabled"}
+              <Button
+                variant={confirming.value === alias.id
+                  ? "destructive"
+                  : "ghost"}
+                size="icon-sm"
+                title="Delete"
+                aria-label="Delete {alias.address}"
+                disabled={action.busy}
+                onclick={() => remove(alias.id, alias.site)}
+              >
+                <Trash2Icon />
+              </Button>
+            {/if}
+          </div>
         </Table.Cell>
       </Table.Row>
     {:else}
