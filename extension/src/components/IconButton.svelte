@@ -27,7 +27,7 @@
   const ShownIcon = $derived(done.value ? CheckIcon : Icon);
 
   const classes =
-    "text-brand dark:text-brand-light cursor-pointer hover:opacity-70 disabled:opacity-50";
+    "text-brand dark:text-brand-light cursor-pointer hover:opacity-70 disabled:cursor-not-allowed disabled:opacity-50";
 
   async function handleClick() {
     const result = await onclick?.();

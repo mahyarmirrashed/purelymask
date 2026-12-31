@@ -16,40 +16,37 @@
   };
 
   let { aliases, busy, onCopy, onFill, onNew }: Props = $props();
+
+  const isEnabled = (alias: Alias) => alias.state === "enabled";
 </script>
 
 <div class="space-y-4">
   <ul class="divide-y divide-neutral-200 dark:divide-neutral-700">
     {#each aliases as alias (alias.id)}
       <li class="flex items-center justify-between gap-3 py-2 select-none">
-        <div class="min-w-0">
+        <div class={["min-w-0", !isEnabled(alias) && "opacity-50"]}>
           <p class="truncate text-sm font-medium" title={alias.address}>
             {alias.address}
           </p>
           {#if alias.note}
             <Hint class="truncate" title={alias.note}>{alias.note}</Hint>
           {/if}
-          {#if alias.state !== "enabled"}
-            <Hint class="capitalize">{alias.state}</Hint>
-          {/if}
         </div>
 
-        {#if alias.state === "enabled"}
-          <div class="flex shrink-0 gap-3">
-            <IconButton
-              label="Copy address"
-              icon={CopyIcon}
-              disabled={busy}
-              onclick={() => onCopy(alias.address)}
-            />
-            <IconButton
-              label="Fill into the page"
-              icon={TextCursorInputIcon}
-              disabled={busy}
-              onclick={() => onFill(alias.address)}
-            />
-          </div>
-        {/if}
+        <div class="flex shrink-0 gap-3">
+          <IconButton
+            label="Copy address"
+            icon={CopyIcon}
+            disabled={busy || !isEnabled(alias)}
+            onclick={() => onCopy(alias.address)}
+          />
+          <IconButton
+            label="Fill into the page"
+            icon={TextCursorInputIcon}
+            disabled={busy || !isEnabled(alias)}
+            onclick={() => onFill(alias.address)}
+          />
+        </div>
       </li>
     {/each}
   </ul>
