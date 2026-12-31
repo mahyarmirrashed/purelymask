@@ -35,7 +35,12 @@
             {alias.address}
           </p>
           {#if alias.note}
-            <Hint class="truncate" title={alias.note}>{alias.note}</Hint>
+            <Hint
+              class="truncate border-l-2 border-brand pl-1.5 dark:border-brand-light"
+              title={alias.note}
+            >
+              {alias.note}
+            </Hint>
           {/if}
         </div>
 
