@@ -1,0 +1,5 @@
+# local stack only: copies the database to the litestream-backup volume
+dbs:
+  - path: /home/nonroot/purelymask.db
+    replica:
+      url: file:///backup/purelymask
