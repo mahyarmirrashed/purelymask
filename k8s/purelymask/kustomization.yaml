@@ -4,6 +4,7 @@ resources:
   - namespace.yaml
   - storage.yaml
   - configmap.yaml
+  - litestream.yaml
   - sealedsecret.yaml
   - deployment.yaml
   - service.yaml

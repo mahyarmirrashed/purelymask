@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: litestream
+  namespace: purelymask
+data:
+  litestream.yml: |
+    dbs:
+      - path: /data/purelymask.db
+        replica:
+          url: s3://example-bucket/purelymask

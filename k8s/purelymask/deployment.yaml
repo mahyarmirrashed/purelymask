@@ -19,6 +19,25 @@ spec:
     spec:
       securityContext:
         fsGroup: 65532
+      initContainers:
+        - name: litestream-restore
+          image: litestream/litestream:0.5
+          args:
+            - restore
+            - -if-db-not-exists
+            - -if-replica-exists
+            - /data/purelymask.db
+          securityContext:
+            runAsUser: 65532
+          envFrom:
+            - secretRef:
+                name: litestream
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: litestream
+              mountPath: /etc/litestream.yml
+              subPath: litestream.yml
       containers:
         - name: purelymaskd
           image: ghcr.io/mahyarmirrashed/purelymaskd:v0.1.0
@@ -49,7 +68,25 @@ spec:
               path: /healthz
               port: http
             periodSeconds: 10
+        - name: litestream
+          image: litestream/litestream:0.5
+          args:
+            - replicate
+          securityContext:
+            runAsUser: 65532
+          envFrom:
+            - secretRef:
+                name: litestream
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: litestream
+              mountPath: /etc/litestream.yml
+              subPath: litestream.yml
       volumes:
         - name: data
           persistentVolumeClaim:
             claimName: purelymaskd
+        - name: litestream
+          configMap:
+            name: litestream
