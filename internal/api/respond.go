@@ -37,6 +37,8 @@ func (s *server) writeServiceError(w http.ResponseWriter, r *http.Request, err e
 		writeError(w, http.StatusBadRequest, "the admin cannot be disabled")
 	case errors.Is(err, service.ErrInvalid):
 		writeError(w, http.StatusBadRequest, "invalid input")
+	case errors.Is(err, service.ErrAdminOwnsNoAliases):
+		writeError(w, http.StatusForbidden, "the admin cannot own aliases")
 	case errors.Is(err, service.ErrForbidden):
 		writeError(w, http.StatusForbidden, "only an admin can do that")
 	case errors.Is(err, store.ErrNotFound):

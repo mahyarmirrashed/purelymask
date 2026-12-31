@@ -71,6 +71,15 @@ func TestCreateAliasWithDestinationIgnoresDefaultDestination(t *testing.T) {
 	}
 }
 
+func TestCreateAliasRejectsTheAdmin(t *testing.T) {
+	env := newTestEnv(t)
+
+	_, err := env.service.CreateAlias(t.Context(), env.admin, service.CreateParams{})
+	if !errors.Is(err, service.ErrAdminOwnsNoAliases) {
+		t.Errorf("error = %v, want %v", err, service.ErrAdminOwnsNoAliases)
+	}
+}
+
 func TestCreateAliasRejectsNoDestinationAndNoDefault(t *testing.T) {
 	env := newTestEnv(t)
 	noDefault := mustCreateUser(t, env, "carol", "")

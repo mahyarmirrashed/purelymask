@@ -10,12 +10,13 @@ import (
 )
 
 var (
-	ErrDisableAdmin     = fmt.Errorf("the admin cannot be disabled: %w", ErrInvalid)
-	ErrForbidden        = errors.New("forbidden")
-	ErrInvalid          = errors.New("invalid input")
-	ErrNoApprovedDomain = fmt.Errorf("no approved domain: %w", ErrInvalid)
-	ErrNoDestination    = fmt.Errorf("no destination: %w", ErrInvalid)
-	ErrState            = errors.New("unexpected state")
+	ErrAdminOwnsNoAliases = fmt.Errorf("the admin cannot own aliases: %w", ErrForbidden)
+	ErrDisableAdmin       = fmt.Errorf("the admin cannot be disabled: %w", ErrInvalid)
+	ErrForbidden          = errors.New("forbidden")
+	ErrInvalid            = errors.New("invalid input")
+	ErrNoApprovedDomain   = fmt.Errorf("no approved domain: %w", ErrInvalid)
+	ErrNoDestination      = fmt.Errorf("no destination: %w", ErrInvalid)
+	ErrState              = errors.New("unexpected state")
 )
 
 type Store interface {

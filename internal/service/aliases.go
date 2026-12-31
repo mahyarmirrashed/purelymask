@@ -23,6 +23,10 @@ type AliasWithOwner struct {
 }
 
 func (s *Service) CreateAlias(ctx context.Context, user store.User, params CreateParams) (store.Alias, error) {
+	if isAdmin(user) {
+		return store.Alias{}, fmt.Errorf("create alias: %w", ErrAdminOwnsNoAliases)
+	}
+
 	destination := params.Destination
 	if destination == "" {
 		destination = user.DefaultDestination

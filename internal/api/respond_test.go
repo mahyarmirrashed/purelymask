@@ -22,6 +22,7 @@ func TestServiceErrorsMapToStatuses(t *testing.T) {
 		{"no approved domain", service.ErrNoApprovedDomain, http.StatusBadRequest},
 		{"disable admin", service.ErrDisableAdmin, http.StatusBadRequest},
 		{"forbidden", service.ErrForbidden, http.StatusForbidden},
+		{"admin owns aliases", service.ErrAdminOwnsNoAliases, http.StatusForbidden},
 		{"not found", store.ErrNotFound, http.StatusNotFound},
 		{"wrong state", service.ErrState, http.StatusConflict},
 		{"exists", store.ErrExists, http.StatusConflict},
