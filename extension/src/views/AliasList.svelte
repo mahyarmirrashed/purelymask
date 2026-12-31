@@ -18,11 +18,17 @@
   let { aliases, busy, onCopy, onFill, onNew }: Props = $props();
 
   const isEnabled = (alias: Alias) => alias.state === "enabled";
+
+  const sortedAliases = $derived(
+    aliases.toSorted(
+      (first, second) => Number(isEnabled(second)) - Number(isEnabled(first)),
+    ),
+  );
 </script>
 
 <div class="space-y-4">
   <ul class="divide-y divide-neutral-200 dark:divide-neutral-700">
-    {#each aliases as alias (alias.id)}
+    {#each sortedAliases as alias (alias.id)}
       <li class="flex items-center justify-between gap-3 py-2 select-none">
         <div class={["min-w-0", !isEnabled(alias) && "opacity-50"]}>
           <p class="truncate text-sm font-medium" title={alias.address}>
