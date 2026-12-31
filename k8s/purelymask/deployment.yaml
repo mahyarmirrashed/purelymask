@@ -40,7 +40,7 @@ spec:
               subPath: litestream.yml
       containers:
         - name: purelymaskd
-          image: ghcr.io/mahyarmirrashed/purelymaskd:v0.1.0
+          image: ghcr.io/mahyarmirrashed/purelymaskd:v0.5.2
           ports:
             - containerPort: 8080
               name: http
