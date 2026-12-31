@@ -138,8 +138,10 @@ func (s *server) handleListAliases(w http.ResponseWriter, r *http.Request) {
 	site := query.Get("site")
 	state := query.Get("state")
 
-	isPrintable := ascii.IsPrintable(domain) && ascii.IsPrintable(site) && ascii.IsPrintable(state)
-	if !isPrintable {
+	isValid := state == "" || store.State(state).IsValid()
+	isPrintable := ascii.IsPrintable(domain) && ascii.IsPrintable(site)
+
+	if !isPrintable || !isValid {
 		writeError(w, http.StatusBadRequest, "invalid query")
 		return
 	}
@@ -161,7 +163,9 @@ func (s *server) handleListAliases(w http.ResponseWriter, r *http.Request) {
 
 func (s *server) handleListAllAliases(w http.ResponseWriter, r *http.Request) {
 	state := r.URL.Query().Get("state")
-	if !ascii.IsPrintable(state) {
+
+	isValid := state == "" || store.State(state).IsValid()
+	if !isValid {
 		writeError(w, http.StatusBadRequest, "invalid query")
 		return
 	}

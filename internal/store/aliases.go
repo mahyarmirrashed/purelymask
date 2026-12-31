@@ -19,6 +19,15 @@ const (
 	StateDeleted  State = "deleted"
 )
 
+func (s State) IsValid() bool {
+	switch s {
+	case StatePending, StateEnabled, StateDisabled, StateDeleted:
+		return true
+	}
+
+	return false
+}
+
 type Alias struct {
 	bun.BaseModel `bun:"table:aliases,alias:aliases"`
 

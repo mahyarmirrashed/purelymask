@@ -174,6 +174,7 @@ func TestListAliasesRejectsAQueryTheServiceShouldNotSee(t *testing.T) {
 		{"a domain with a newline", "domain=ex%0Aample.com"},
 		{"a site with a NUL byte", "site=git%00hub.com"},
 		{"a state with a non-ASCII character", "state=enabl%C3%A9d"},
+		{"an unknown state", "state=archived"},
 	}
 
 	for _, tt := range tests {
@@ -272,11 +273,11 @@ func TestListAllAliasesPassesTheStateAsTheFilter(t *testing.T) {
 	}
 }
 
-func TestListAllAliasesRejectsAStateTheServiceShouldNotSee(t *testing.T) {
+func TestListAllAliasesRejectsAnUnknownState(t *testing.T) {
 	fake := &fakeService{}
 	handler := newRouterWithAdmin(fake)
 
-	recorder := serve(handler, http.MethodGet, "/v1/admin/aliases?state=del%C3%A9ted", adminAuthorization, "")
+	recorder := serve(handler, http.MethodGet, "/v1/admin/aliases?state=archived", adminAuthorization, "")
 
 	if recorder.Code != http.StatusBadRequest {
 		t.Errorf("status = %d, want %d", recorder.Code, http.StatusBadRequest)
