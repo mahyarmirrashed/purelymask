@@ -54,7 +54,7 @@ func (s *server) handleCreateAlias(w http.ResponseWriter, r *http.Request) {
 	params := service.CreateParams{
 		Domain:      strings.ToLower(request.Domain),
 		Mode:        service.Mode(request.Mode),
-		Site:        request.Site,
+		Site:        strings.ToLower(request.Site),
 		Note:        request.Note,
 		Destination: request.Destination,
 	}
@@ -148,7 +148,7 @@ func (s *server) handleListAliases(w http.ResponseWriter, r *http.Request) {
 
 	filter := store.AliasFilter{
 		Domain: strings.ToLower(domain),
-		Site:   site,
+		Site:   strings.ToLower(site),
 		State:  store.State(state),
 	}
 

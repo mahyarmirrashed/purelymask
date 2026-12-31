@@ -56,6 +56,17 @@ func TestCreateAliasLowercasesTheDomain(t *testing.T) {
 	}
 }
 
+func TestCreateAliasLowercasesTheSite(t *testing.T) {
+	fake := &fakeService{}
+	handler := newRouterWithAlice(fake)
+
+	serve(handler, http.MethodPost, "/v1/aliases", aliceAuthorization, `{"site":"GitHub.COM"}`)
+
+	if fake.gotParams.Site != "github.com" {
+		t.Errorf("site = %q, want %q", fake.gotParams.Site, "github.com")
+	}
+}
+
 func TestCreateAliasWithNoFieldsLeavesTheChoicesToTheService(t *testing.T) {
 	fake := &fakeService{}
 	handler := newRouterWithAlice(fake)
@@ -144,11 +155,11 @@ func TestListAliases(t *testing.T) {
 	}
 }
 
-func TestListAliasesPassesTheFilterWithTheDomainInLowercase(t *testing.T) {
+func TestListAliasesPassesTheFilterWithTheDomainAndSiteInLowercase(t *testing.T) {
 	fake := &fakeService{}
 	handler := newRouterWithAlice(fake)
 
-	serve(handler, http.MethodGet, "/v1/aliases?domain=Example.COM&site=github.com&state=enabled", aliceAuthorization, "")
+	serve(handler, http.MethodGet, "/v1/aliases?domain=Example.COM&site=GitHub.COM&state=enabled", aliceAuthorization, "")
 
 	want := store.AliasFilter{Domain: "example.com", Site: "github.com", State: store.StateEnabled}
 	if fake.gotFilter != want {
