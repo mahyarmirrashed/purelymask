@@ -25,6 +25,7 @@
   let aliases = $state<Alias[]>([]);
   let domains = $state<string[]>([]);
   let defaultDestination = $state("");
+  let loadError = $state("");
   let form = $state<CreateAliasParameters>({
     domain: "",
     mode: "site",
@@ -48,6 +49,7 @@
   onMount(() => action.run(load));
 
   async function load() {
+    loadError = "";
     session = await send<Session>({ type: "session" });
     serverUrl = session.serverUrl;
     if (!session.loggedIn) {
@@ -70,7 +72,10 @@
         : Promise.resolve([]),
       send<string[]>({ type: "listDomains" }),
       send<string>({ type: "defaultDestination" }),
-    ]);
+    ]).catch((caught) => {
+      loadError = caught instanceof Error ? caught.message : String(caught);
+      throw caught;
+    });
 
     aliases = siteAliases;
     domains = approvedDomains;
@@ -251,6 +256,8 @@
       onBack={() => (view = homeView)}
       onCopy={(text) => action.run(() => copy(text))}
     />
+  {:else if loadError}
+    <p class="text-sm first-letter:uppercase">{loadError}</p>
   {:else if view === "create"}
     <CreateAlias
       bind:form
@@ -271,7 +278,7 @@
     />
   {/if}
 
-  {#if action.error}
+  {#if action.error && action.error !== loadError}
     <p class="text-sm wrap-break-word text-red-600 dark:text-red-400">
       {action.error}
     </p>
