@@ -23,10 +23,9 @@ Throwaway email addresses on your own domains, made with the
 
 ## Kubernetes
 
-`k8s/purelymask/` has the manifests. Set your issuer URL and client id in
-`configmap.yaml`, your hostname in `ingress.yaml`, and your Purelymail token in
-`sealedsecret.yaml` (`secret.yaml` is only a placeholder that shows its shape,
-and git ignores `sealedsecret.yaml`).
+`k8s/purelymask/` has example manifests. Adapt them to your cluster. Set your
+issuer URL and client id in `configmap.yaml` and your hostname in
+`ingress.yaml`.
 
 ### Issuer
 
